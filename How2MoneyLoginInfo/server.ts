@@ -37,6 +37,7 @@ import {
     FORM_BUCKETS,
     loadExpenseCategories,
 } from './database/expense_categories';
+import { loadTaxRates } from './database/tax_rates';
 import { nextPeriodWindow } from './database/db_spend';
 import type { Period, SpendEntryInput } from './database/db_spend';
 import {
@@ -230,6 +231,9 @@ app.get('/api/expense-weights', (_req, res) => {
                 estimated: category.estimated,
             })),
             buckets,
+            // The assessment page applies the same tax estimate as the
+            // dashboard, using this bracket table and html_files/tax.js.
+            tax: loadTaxRates(),
         });
     } catch (err) {
         console.error('expense weights failed:', err);

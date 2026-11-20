@@ -12,6 +12,7 @@ import {
     bucketWeight,
     transactionWeight,
 } from './expense_categories';
+import { estimateMonthlyTax, loadTaxRates } from './tax_rates';
 
 export type Row = Record<string, unknown>;
 export type Frequency = 'monthly' | 'yearly' | 'weekly';
@@ -91,6 +92,7 @@ export const BUCKETS = Object.entries(BUCKET_LABELS).map(([bucket, label]) => ({
 
 export const BIG_PICTURE_CATEGORIES = [
     'income',
+    'tax',
     'debt_payment',
     'schooling',
     'insurance_health',
@@ -337,9 +339,21 @@ export function bigPictureTotals(entries: BigPictureRow[]) {
     const insuranceOther = monthly('insurance_other');
     const insurance = insuranceHealth + insuranceHome + insuranceAuto + insuranceOther;
     const savings = monthly('savings');
+
+    // Tax is a planner row like the others, but it starts life as an estimate
+    // derived from income. Once the dashboard saves a tax row it becomes a
+    // manual override and keeps that value until the row is cleared.
+    const taxEntry = entries.find(row => row.category === 'tax');
+    const estimatedTax = estimateMonthlyTax(income).monthly;
+    const tax = taxEntry ? perMonth(taxEntry) : estimatedTax;
+
     const recurring = debtPayment + schooling + insurance;
     return {
         income: roundCents(income),
+        tax: roundCents(tax),
+        tax_estimated: !taxEntry,
+        tax_source: taxEntry ? 'manual' : 'estimated',
+        estimated_tax: roundCents(estimatedTax),
         debt_payment: roundCents(debtPayment),
         schooling: roundCents(schooling),
         insurance: roundCents(insurance),
@@ -349,7 +363,7 @@ export function bigPictureTotals(entries: BigPictureRow[]) {
         insurance_other: roundCents(insuranceOther),
         recurring: roundCents(recurring),
         savings: roundCents(savings),
-        budget: roundCents(income - recurring - savings),
+        budget: roundCents(income - tax - recurring - savings),
         configured: entries.some(row => toNumber(row.amount) > 0),
     };
 }
@@ -400,11 +414,16 @@ export function profilePayload(data: ProfileData) {
             total_monthly: moneyText(monthly.reduce((sum, row) => sum + row.expectedMonthly, 0)),
             actual_month: moneyText(monthRows.reduce((sum, row) => sum + toNumber(row.amount), 0)),
             transaction_count: monthRows.length,
+            tax_monthly: moneyText(bigTotals.tax),
+            tax_estimated: bigTotals.tax_estimated,
             updated_at: profile?.updated_at || latest([...expenses, ...data.bigPicture].map(row => row.updated_at)),
         },
         buckets: BUCKETS,
         monthly,
         advice: advicePayload(transactions, monthlyBudget),
+        // The browser needs the same bracket table to preview the estimate as
+        // income changes. It is static reference data, not profile data.
+        tax_rates: loadTaxRates(),
         big_picture: {
             entries: data.bigPicture.map(row => ({
                 category: row.category,
@@ -577,6 +596,8 @@ export function statsPayload(data: ProfileData, requested: string | null) {
             difference: roundCents(actual - periodBudget),
             transactionCount: inPeriod.length,
             budgetSource: totals.configured ? 'big_picture' : 'monthly_setup',
+            tax: roundCents(totals.tax),
+            taxEstimated: totals.tax_estimated,
             recurring: roundCents(recurring),
             oneTime: roundCents(actual - recurring),
             recurringShare: actual > 0 ? recurring / actual : 0,

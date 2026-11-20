@@ -1,0 +1,102 @@
+{
+  "metadata": {
+    "title": "US Federal Tax Brackets, Standard Deductions, and State/Local Income Tax Estimate",
+    "prepared": "2026-11-19",
+    "currency": "USD",
+    "disclaimer": "General information only, not tax advice. Verify against IRS and state revenue department sources before filing."
+  },
+  "federal_income_tax": {
+    "tax_year": 2026,
+    "applies_to_returns_filed_in": 2027,
+    "note": "Marginal rates: each rate applies only to the slice of taxable income inside that bracket. Taxable income = AGI minus deductions. Head of household and married filing separately thresholds are not included.",
+    "brackets": [
+      {
+        "rate": 0.10,
+        "single": { "from": 0, "to": 12400 },
+        "married_filing_jointly": { "from": 0, "to": 24800 }
+      },
+      {
+        "rate": 0.12,
+        "single": { "from": 12401, "to": 50400 },
+        "married_filing_jointly": { "from": 24801, "to": 100800 }
+      },
+      {
+        "rate": 0.22,
+        "single": { "from": 50401, "to": 105700 },
+        "married_filing_jointly": { "from": 100801, "to": 211400 }
+      },
+      {
+        "rate": 0.24,
+        "single": { "from": 105701, "to": 201775 },
+        "married_filing_jointly": { "from": 211401, "to": 403550 }
+      },
+      {
+        "rate": 0.32,
+        "single": { "from": 201776, "to": 256225 },
+        "married_filing_jointly": { "from": 403551, "to": 512450 }
+      },
+      {
+        "rate": 0.35,
+        "single": { "from": 256226, "to": 640600 },
+        "married_filing_jointly": { "from": 512451, "to": 768700 }
+      },
+      {
+        "rate": 0.37,
+        "single": { "from": 640601, "to": null },
+        "married_filing_jointly": { "from": 768701, "to": null }
+      }
+    ]
+  },
+  "standard_deduction": {
+    "most_current": {
+      "tax_year": 2027,
+      "applies_to_returns_filed_in": 2028,
+      "announced": "2026-11-05",
+      "single": 16600,
+      "married_filing_jointly": 33200,
+      "married_filing_separately": 16600,
+      "head_of_household": 24925
+    },
+    "current_filing_year": {
+      "tax_year": 2026,
+      "applies_to_returns_filed_in": 2027,
+      "single": 16100,
+      "married_filing_jointly": 32200,
+      "married_filing_separately": 16100,
+      "head_of_household": 24150
+    }
+  },
+  "state_and_local_income_tax": {
+    "high_side_average_estimate": 0.07,
+    "estimate_basis": "Author's rough estimate, not a published statistic. Typical middle-income earners pay about 4-5% state income tax plus 1-2 points if local income taxes apply; 7% leans conservative for most people.",
+    "typical_range": {
+      "low": 0.0,
+      "high": 0.133,
+      "note": "Several states have no income tax (e.g., Florida, Texas, Washington, Nevada, Tennessee)."
+    },
+    "highest_top_marginal_state_rates_2026": [
+      { "state": "California", "rate": 0.133 },
+      { "state": "Hawaii", "rate": 0.11 },
+      { "state": "New York", "rate": 0.109 }
+    ],
+    "local_income_tax_example": {
+      "jurisdiction": "New York City",
+      "approximate_rate_range": [0.03, 0.04]
+    },
+    "suggested_override_for_high_tax_areas": [0.10, 0.13]
+  },
+  "highest_avg_combined_state_local_sales_tax_2026": [
+    { "state": "Louisiana", "rate": 0.1013 },
+    { "state": "Tennessee", "rate": 0.0961 },
+    { "state": "Washington", "rate": 0.0957 },
+    { "state": "Arkansas", "rate": 0.0948 },
+    { "state": "Alabama", "rate": 0.0946 }
+  ],
+  "example_combined_marginal_rate": {
+    "scenario": "Single filer in the 24% federal bracket in a typical state",
+    "federal": 0.24,
+    "state_local_estimate": 0.07,
+    "combined": 0.31,
+    "excludes": "Social Security and Medicare payroll taxes (7.65% for most employees)"
+  }
+}

@@ -191,7 +191,7 @@ export const SCHEMA = {
     profiles: {
         name: COLLECTIONS.profiles,
         description:
-            'One document per profile. `prototype` holds the monthly setup and Big Picture arrays.',
+            'One document per profile. `prototype` holds the monthly setup and Big Picture arrays, including the optional tax override.',
         fields: {
             _id: { kind: 'objectId', note: 'Mongo id.' },
             profile_key: { kind: 'string', required: true, note: '`prototype` for the demo profile.' },
@@ -207,7 +207,11 @@ export const SCHEMA = {
                 kind: 'array',
                 of: 'bigPicture',
                 default: '[]',
-                note: 'Embedded planner rows: category, amount, monthly_amount, frequency, updated_at.',
+                note:
+                    'Embedded planner rows: category, amount, monthly_amount, frequency, updated_at. ' +
+                    'Categories are income, tax, debt_payment, schooling, insurance_health/home/auto/other, ' +
+                    'and savings. A missing tax row means the estimate is derived from income; a saved tax ' +
+                    'row is a manual override.',
             },
             next_transaction_id: { kind: 'number', default: '1', note: 'Handed out to keep ids unique per profile.' },
             created_at: { kind: 'date', required: true, default: 'now' },

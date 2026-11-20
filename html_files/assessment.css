@@ -256,6 +256,31 @@ select {
 .meter-scale .mid { color:var(--navy); font-weight:600; }
 .meter-note { font-size:0.8rem; color:var(--muted); margin-top:0.75rem; line-height:1.6; }
 
+/* ── TAX CHECK (uses the same rates as the dashboard) ── */
+.tax-card {
+  border:1px solid var(--border); border-radius:2px;
+  padding:1.5rem 1.75rem; margin-bottom:1.5rem; background:var(--white);
+}
+.tax-head { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap; margin-bottom:1.1rem; }
+.tax-head h3 { font-family:'Playfair Display',serif; font-size:1.15rem; color:var(--navy); }
+.tax-verdict { font-size:0.85rem; font-weight:600; }
+.tax-verdict.under { color:var(--success); }
+.tax-verdict.over  { color:var(--error); }
+.tax-verdict.warn  { color:#A97F1B; }
+.tax-grid { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:0.75rem; margin-bottom:1rem; }
+.tax-grid > div { border-left:2px solid var(--border); padding-left:0.65rem; }
+.tax-label { display:block; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.07em; color:var(--muted); margin-bottom:0.25rem; }
+.tax-grid strong { font-size:0.92rem; color:var(--navy); font-variant-numeric:tabular-nums; }
+.tax-grid strong.over { color:var(--error); }
+.tax-bar {
+  position:relative; height:12px; border-radius:6px; overflow:hidden;
+  background:var(--warm); border:1px solid var(--border);
+}
+.tax-fill { height:100%; background:var(--success); transition:width 0.25s ease; }
+.tax-fill.over { background:var(--error); }
+.tax-fill.warn { background:var(--gold); }
+.tax-scale { display:flex; justify-content:space-between; font-size:0.72rem; color:var(--muted); margin-top:0.5rem; }
+
 .chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem; }
 .chart-card {
   border:1px solid var(--border); border-radius:2px;
@@ -292,6 +317,10 @@ select {
 
 @media (max-width:960px) {
   .chart-grid { grid-template-columns:1fr; }
+  .tax-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width:560px) {
+  .tax-grid { grid-template-columns:1fr; }
 }
 
 /* ── FOOTER ── */

@@ -121,10 +121,12 @@ form.addEventListener('submit', async (e) => {
   submitBtn.classList.add('loading');
 
   try {
-    // Reference data comes from the server (expense_weight.json); the math
-    // itself runs right here and the numbers never leave the browser.
+    // Reference data comes from the server (expense_weight.json plus the tax
+    // bracket table); the math itself runs right here and the numbers never
+    // leave the browser.
     const data = await getWeights();
-    const result = computeAssessment(collectExpenses(), data);
+    const incomeLabel = document.getElementById('householdIncome').value;
+    const result = computeAssessment(collectExpenses(), data, incomeLabel);
     renderResults(result);
     showResults();
   } catch (err) {
@@ -289,7 +291,25 @@ function getWeights() {
 getWeights().catch(() => {});
 
 /* ── The math ── */
-function computeAssessment(expenses, data) {
+// Turn the income dropdown label into one annual number. Ranges use their
+// midpoint, "Under $10,000" uses half of its ceiling, "$100,000+" uses the
+// floor, and "Prefer not to say" skips the tax check entirely.
+function annualIncomeFromLabel(label) {
+  const text = String(label || '').trim();
+  if (!text || /prefer not to say/i.test(text)) return null;
+
+  const numbers = (text.match(/\d[\d,]*/g) || [])
+    .map(value => Number(value.replace(/,/g, '')))
+    .filter(value => Number.isFinite(value) && value > 0);
+  if (numbers.length === 0) return null;
+
+  if (/^under/i.test(text)) return numbers[0] / 2;
+  if (/\+/.test(text)) return numbers[0];
+  if (numbers.length >= 2) return (numbers[0] + numbers[1]) / 2;
+  return numbers[0];
+}
+
+function computeAssessment(expenses, data, incomeLabel) {
   const categories = new Map(data.categories.map(c => [c.name, c]));
   const allocations = new Map();   // canonical category → monthly dollars
 
@@ -372,12 +392,66 @@ function computeAssessment(expenses, data) {
     bands[row.band].expected += row.expected;
   }
 
-  return {
-    rows,
-    bands,
-    totalActual: rows.reduce((sum, r) => sum + r.actual, 0),
-    totalExpected: rows.reduce((sum, r) => sum + r.expected, 0),
-  };
+  const totalActual = rows.reduce((sum, r) => sum + r.actual, 0);
+  const totalExpected = rows.reduce((sum, r) => sum + r.expected, 0);
+
+  // Tax check: the income range gives a rough annual gross, the shared tax
+  // helper turns that into an annual estimate, and the listed monthly expenses
+  // are compared with the resulting take-home pay. This is what turns the
+  // assessment from a pure spending comparison into an affordability read.
+  const annualIncome = annualIncomeFromLabel(incomeLabel);
+  let tax = null;
+  if (annualIncome !== null && data.tax && window.H2MTax) {
+    const estimate = window.H2MTax.estimateAnnualTax(data.tax, annualIncome);
+    const monthlyTax = estimate.total / 12;
+    const monthlyTakeHome = annualIncome / 12 - monthlyTax;
+    const monthlyExpenses = totalActual;
+    const leftover = monthlyTakeHome - monthlyExpenses;
+    const expenseShare = monthlyTakeHome > 0 ? monthlyExpenses / monthlyTakeHome : null;
+
+    let tone = 'under';
+    let headline = '';
+    let detail = '';
+
+    if (monthlyTakeHome <= 0) {
+      tone = 'over';
+      headline = 'Estimated tax uses up this income';
+      detail = 'The income range you picked does not leave take-home pay after the estimate. Move the range or treat the tax figure as a rough placeholder.';
+    } else if (leftover < -0.005) {
+      tone = 'over';
+      headline = 'Over your take-home pay';
+      detail = `Your listed expenses are ${moneyPrecise.format(-leftover)} a month more than the estimated after-tax income.`;
+    } else if (leftover / monthlyTakeHome < 0.1) {
+      tone = 'warn';
+      headline = 'Tight after tax';
+      detail = `Only ${moneyPrecise.format(leftover)} a month is left after the estimated tax and your listed expenses.`;
+    } else if (leftover / monthlyTakeHome < 0.2) {
+      tone = 'under';
+      headline = 'Workable after tax';
+      detail = `${moneyPrecise.format(leftover)} a month is left after the estimated tax and your listed expenses — enough for a small buffer, not much more.`;
+    } else {
+      tone = 'under';
+      headline = 'Comfortable after tax';
+      detail = `${moneyPrecise.format(leftover)} a month is left after the estimated tax and your listed expenses.`;
+    }
+
+    tax = {
+      annualIncome,
+      taxAnnual: estimate.total,
+      effectiveRate: estimate.effectiveRate,
+      stateLocalRate: Number(data.tax.state_local_rate) || 0,
+      monthlyTax,
+      monthlyTakeHome,
+      monthlyExpenses,
+      leftover,
+      expenseShare,
+      tone,
+      headline,
+      detail,
+    };
+  }
+
+  return { rows, bands, totalActual, totalExpected, tax };
 }
 
 /* ── Charts: plain SVG, no libraries ── */
@@ -462,6 +536,64 @@ function renderMeter(result) {
     </p>`;
 }
 
+function renderTaxCheck(result) {
+  const holder = document.getElementById('taxCard');
+  const tax = result.tax;
+
+  if (!tax) {
+    holder.hidden = true;
+    holder.innerHTML = '';
+    return;
+  }
+
+  const share = tax.expenseShare === null ? 0 : tax.expenseShare;
+  const pct = Math.round(share * 100);
+  const barWidth = Math.max(0, Math.min(100, share * 100));
+  const stateRate = Math.round(tax.stateLocalRate * 100);
+
+  holder.innerHTML = `
+    <div class="tax-head">
+      <h3>After estimated tax</h3>
+      <span class="tax-verdict ${tax.tone}">${tax.headline}</span>
+    </div>
+    <div class="tax-grid">
+      <div>
+        <span class="tax-label">Gross income</span>
+        <strong>${moneyPrecise.format(tax.annualIncome)}/yr</strong>
+      </div>
+      <div>
+        <span class="tax-label">Estimated tax</span>
+        <strong>${moneyPrecise.format(tax.monthlyTax)}/mo</strong>
+      </div>
+      <div>
+        <span class="tax-label">Take-home</span>
+        <strong>${moneyPrecise.format(tax.monthlyTakeHome)}/mo</strong>
+      </div>
+      <div>
+        <span class="tax-label">Listed expenses</span>
+        <strong>${moneyPrecise.format(tax.monthlyExpenses)}/mo</strong>
+      </div>
+      <div>
+        <span class="tax-label">Left over</span>
+        <strong class="${tax.leftover < -0.005 ? 'over' : ''}">${moneyPrecise.format(tax.leftover)}/mo</strong>
+      </div>
+    </div>
+    <div class="tax-bar" role="img" aria-label="Listed expenses are ${pct}% of take-home pay">
+      <div class="tax-fill ${tax.tone}" style="width:${barWidth}%"></div>
+    </div>
+    <div class="tax-scale">
+      <span>0%</span>
+      <span>${pct}% of take-home used</span>
+      <span>100%</span>
+    </div>
+    <p class="meter-note">
+      ${tax.detail} Estimate uses federal brackets and a ${stateRate}% state/local
+      income-tax assumption for a single filer; payroll taxes are not included.
+      Actual withholding can differ.
+    </p>`;
+  holder.hidden = false;
+}
+
 function renderNecessities(rows) {
   const necessities = rows.filter(row => row.band === 'necessity');
   if (necessities.length === 0) {
@@ -507,6 +639,7 @@ function renderNecessities(rows) {
 
 function renderResults(result) {
   renderMeter(result);
+  renderTaxCheck(result);
 
   pieBandsEl.innerHTML = renderPie([
     { label: BAND_META.necessity.label, value: result.bands.necessity.actual, color: BAND_META.necessity.color },
