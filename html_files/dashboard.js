@@ -39,7 +39,9 @@ const state = {
   taxRates: null,
   taxDirty: false,
   taxEstimated: true,
-  taxFrequency: 'monthly',
+  // Last frequency each Big Picture row was showing. Switching Monthly/Yearly
+  // uses it to carry the amount over (1000 monthly -> 12000 yearly and back).
+  bigFrequencies: {},
   // 'mongo' normally; 'demo' when the server fell back to the workbook.
   mode: 'mongo',
   statsPeriod: 'month',
@@ -1228,7 +1230,7 @@ function renderBigPicture(drafts = null) {
 
     input.value = amount > 0 ? amount.toFixed(2) : '';
     frequency.value = frequencyValue;
-    if (field.category === 'tax') state.taxFrequency = frequencyValue;
+    state.bigFrequencies[field.category] = frequencyValue;
   }
 
   updateBigPictureSummary();
@@ -1436,6 +1438,8 @@ function openTransactionModal() {
 
 function closeTransactionModal() {
   transactionModal.hidden = true;
+  // Hand focus back to the button that opened it, without scrolling the page.
+  document.getElementById('addTransactionBtn')?.focus({ preventScroll: true });
 }
 
 document.getElementById('addTransactionBtn').addEventListener('click', openTransactionModal);
@@ -1516,7 +1520,12 @@ document.getElementById('transactionForm').addEventListener('submit', async (eve
     document.getElementById('transactionNote').value = '';
     document.getElementById('transactionRecurring').checked = false;
     updateTransactionHint();
-    showStatus(status, 'success', `${money.format(amount)} added to ${selected.label}.`);
+    clearStatus(status);
+    closeTransactionModal();
+    // The modal's own status line is hidden once it closes, so the confirmation
+    // lands on the page-level status above the tabs instead.
+    showStatus(document.getElementById('loadStatus'), 'success',
+        `${money.format(amount)} added to ${selected.label}.`);
     loadStats();
   } catch (_) {
     showStatus(status, 'error', 'Could not reach the server. Is it running?');
@@ -1631,20 +1640,26 @@ for (const eventName of ['input', 'change']) {
     if (!target.matches('[data-big-category], [data-big-frequency]')) return;
 
     const taxInput = document.getElementById('bigPictureTax');
-    const taxFrequency = document.getElementById('bigPictureTaxFreq');
 
-    // Changing the tax row's frequency converts the displayed number so the
-    // underlying monthly amount stays the same. The other rows keep the plain
-    // "this number is monthly/yearly" interpretation.
-    if (target === taxFrequency && taxFrequency.value !== state.taxFrequency) {
-      const previous = MONTHLY_MULTIPLIER[state.taxFrequency] ?? 1;
-      const next = MONTHLY_MULTIPLIER[taxFrequency.value] ?? 1;
-      const monthly = num(taxInput?.value) * previous;
-      if (taxInput) taxInput.value = monthly > 0 ? (monthly / next).toFixed(2) : '';
-      state.taxFrequency = taxFrequency.value;
+    // Changing a row's Monthly/Yearly switch converts the displayed number so
+    // the money itself stays put: $1,000 monthly becomes $12,000 yearly, and
+    // switching back lands on $1,000 again.
+    if (target.matches('[data-big-frequency]')) {
+      const category = target.dataset.bigFrequency;
+      const field = BIG_PICTURE_FIELDS.find(entry => entry.category === category);
+      const previous = state.bigFrequencies[category] ?? 'monthly';
+      if (field && target.value !== previous) {
+        const input = document.getElementById(field.inputId);
+        const monthly = num(input?.value) * (MONTHLY_MULTIPLIER[previous] ?? 1);
+        const next = MONTHLY_MULTIPLIER[target.value] ?? 1;
+        if (input) input.value = monthly > 0 ? (monthly / next).toFixed(2) : '';
+        state.bigFrequencies[category] = target.value;
+      }
     }
 
-    if (target === taxInput || target === taxFrequency) state.taxDirty = true;
+    // A frequency switch on the tax row counts as an edit too, so the income
+    // estimate stops overwriting it.
+    if (target === taxInput || target.matches('[data-big-frequency="tax"]')) state.taxDirty = true;
     updateBigPictureSummary();
   });
 }
@@ -1655,7 +1670,7 @@ document.getElementById('resetTaxBtn').addEventListener('click', () => {
   const taxFrequency = document.getElementById('bigPictureTaxFreq');
   if (taxInput) taxInput.value = estimate > 0 ? estimate.toFixed(2) : '';
   if (taxFrequency) taxFrequency.value = 'monthly';
-  state.taxFrequency = 'monthly';
+  state.bigFrequencies.tax = 'monthly';
   state.taxDirty = false;
   state.taxEstimated = true;
   updateBigPictureSummary();
