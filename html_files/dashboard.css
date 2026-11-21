@@ -48,9 +48,9 @@ nav {
 
 /* ── LAYOUT ── */
 .dash-wrap {
-  display:grid; grid-template-columns:1fr 360px;
+  display:grid; grid-template-columns:minmax(0, 1fr) 340px;
   gap:2rem; padding:60px 8%;
-  max-width:1300px; margin:0 auto;
+  max-width:1800px; margin:0 auto;
   align-items:start;
 }
 .col { display:flex; flex-direction:column; gap:2rem; min-width:0; }
@@ -505,7 +505,7 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 .swatch.budget { background:var(--gold); }
 .swatch.avg { background:var(--slate); }
 
-.chart-holder { width:100%; min-height:190px; }
+.chart-holder { width:100%; min-height:clamp(220px, 32vw, 480px); }
 .chart-holder svg { display:block; width:100%; height:auto; }
 .chart-empty {
   padding:2rem 1rem; text-align:center;
@@ -545,11 +545,15 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 }
 .stats-grid .chart-block { margin-top:0; }
 
-.donut-holder { max-width:220px; margin:0.35rem auto 0.9rem; }
+.donut-holder { max-width:250px; margin:0.35rem auto 0.9rem; }
 .donut { width:100%; height:auto; }
 .donut-track { fill:none; stroke:var(--border); stroke-width:26; }
-.donut-recurring { fill:none; stroke:var(--slate); stroke-width:26; }
-.donut-onetime { fill:none; stroke:var(--gold); stroke-width:26; }
+.donut-slice { fill:none; stroke-width:26; }
+.donut-slice.housing { stroke:var(--slate); }
+.donut-slice.transport { stroke:var(--gold); }
+.donut-slice.recurring { stroke:#6B8CAE; }
+.donut-slice.groceries { stroke:var(--success); }
+.donut-slice.onetime { stroke:#B08968; }
 .donut-total {
   font-family:'Playfair Display',serif; font-size:21px;
   font-weight:700; fill:var(--navy);
@@ -563,8 +567,11 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 }
 .donut-legend-row .name { display:inline-flex; align-items:center; gap:0.45rem; color:var(--muted); }
 .dot { display:inline-block; width:9px; height:9px; border-radius:50%; }
-.dot.recurring { background:var(--slate); }
-.dot.onetime { background:var(--gold); }
+.dot.housing { background:var(--slate); }
+.dot.transport { background:var(--gold); }
+.dot.recurring { background:#6B8CAE; }
+.dot.groceries { background:var(--success); }
+.dot.onetime { background:#B08968; }
 
 .budget-list { display:grid; gap:0.9rem; }
 .budget-row { min-width:0; }

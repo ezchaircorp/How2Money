@@ -552,6 +552,16 @@ export function statsPayload(data: ProfileData, requested: string | null) {
     const recurring = sum(inPeriod.filter(row => isTrue(row.recurring)));
     const scale = setupMonthly > 0 ? periodBudget / setupMonthly : 0;
 
+    // The Stats donut splits spending five ways: recurring housing, recurring
+    // transport, everything else recurring, one-time groceries, and the rest of
+    // the one-time spending. Recurring wins over the category, so a recurring
+    // grocery bill lands in "Recurring" rather than the groceries slice.
+    const recurringRows = inPeriod.filter(row => isTrue(row.recurring));
+    const oneTimeRows = inPeriod.filter(row => !isTrue(row.recurring));
+    const recurringHousing = sum(recurringRows.filter(row => row.bucket === 'housing'));
+    const recurringTransport = sum(recurringRows.filter(row => row.bucket === 'transportation'));
+    const oneTimeGroceries = sum(oneTimeRows.filter(row => row.category === 'expense_food_groceries'));
+
     // Average spending over the recorded history of the current year, so the
     // average line is one stable number no matter which period is selected.
     // The denominator runs from the first populated day/month of that history
@@ -600,6 +610,15 @@ export function statsPayload(data: ProfileData, requested: string | null) {
             taxEstimated: totals.tax_estimated,
             recurring: roundCents(recurring),
             oneTime: roundCents(actual - recurring),
+            // Same split the donut draws, with the residual buckets computed
+            // from the totals so rounding never leaves a visible gap.
+            breakdown: {
+                recurring_housing: roundCents(recurringHousing),
+                recurring_transport: roundCents(recurringTransport),
+                recurring_other: roundCents(recurring - recurringHousing - recurringTransport),
+                one_time_groceries: roundCents(oneTimeGroceries),
+                one_time_other: roundCents((actual - recurring) - oneTimeGroceries),
+            },
             recurringShare: actual > 0 ? recurring / actual : 0,
             yearlyAverage,
         },

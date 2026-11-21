@@ -43,9 +43,9 @@ const state = {
   // 'mongo' normally; 'demo' when the server fell back to the workbook.
   mode: 'mongo',
   statsPeriod: 'month',
-  // Which way the spending chart is drawn: 'budget' compares each point with
-  // the budget (bars are +/−), 'total' shows the plain dollar amount spent.
-  chartView: 'budget',
+  // Which way the spending chart is drawn: 'total' (default) shows the plain
+  // dollar amount spent, 'budget' compares each point with the budget.
+  chartView: 'total',
   stats: null,
   statsRequest: 0,
 };
@@ -322,25 +322,25 @@ function renderSpendingChart(series, yearlyAverage = 0) {
     return;
   }
 
-  const W = 720;
-  const H = 280;
-  const left = 58;
-  const right = 14;
-  const top = 16;
-  const bottom = 44;
+  const W = 1000;
+  const H = 400;
+  const left = 68;
+  const right = 18;
+  const top = 18;
+  const bottom = 56;
   const plotW = W - left - right;
   const plotH = H - top - bottom;
 
   // Two views share one renderer, chosen with the chart-view switch:
-  // - 'budget' (default): bars show the budget position for each point,
+  // - 'total' (default): bars show the plain dollar amount actually spent per
+  //   point, no budget arithmetic involved. A dashed budget line and the yearly
+  //   average mark the reference points.
+  // - 'budget': bars show the budget position for each point,
   //   expected − actual. Positive bars sit above the baseline (under budget)
   //   and negative bars hang below it (over budget). When nothing overspends
   //   the baseline sits at the bottom edge and the chart reads like a plain
   //   column chart; otherwise it moves to the middle so the negative side has
   //   room. No budget line is drawn here: the bars are already budget-relative.
-  // - 'total': bars show the plain dollar amount actually spent per point, no
-  //   budget arithmetic involved. A dashed budget line and the yearly average
-  //   mark the reference points.
   const yearlyAvg = num(yearlyAverage);
   const totalView = state.chartView === 'total';
 
@@ -540,7 +540,29 @@ function renderRecurringChart(totals) {
     return;
   }
 
-  const share = Math.min(1, Math.max(0, recurring / actual));
+  // The server splits the period five ways. Older payloads (or the offline
+  // fallback) have no breakdown, so keep the old recurring/one-time donut.
+  const breakdown = totals.breakdown;
+  const hasBreakdown = breakdown && typeof breakdown === 'object';
+  const allSlices = hasBreakdown
+      ? [
+          ['Housing', num(breakdown.recurring_housing), 'housing'],
+          ['Transport', num(breakdown.recurring_transport), 'transport'],
+          ['Recurring', num(breakdown.recurring_other), 'recurring'],
+          ['Groceries', num(breakdown.one_time_groceries), 'groceries'],
+          ['One-time', num(breakdown.one_time_other), 'onetime'],
+        ]
+      : [
+          ['Recurring', recurring, 'recurring'],
+          ['One-time', oneTime, 'onetime'],
+        ];
+  const slices = allSlices.filter(([, amount]) => amount > 0.005);
+  const sliceTotal = allSlices.reduce((sum, [, amount]) => sum + amount, 0) || actual;
+  // Tiny nonzero slices would round to "0%", so show "<1%" instead.
+  const percentText = amount => {
+    const rounded = Math.round((amount / sliceTotal) * 100);
+    return amount > 0 && rounded === 0 ? '<1%' : `${rounded}%`;
+  };
   const cx = 100;
   const cy = 100;
   const radius = 70;
@@ -550,43 +572,38 @@ function renderRecurringChart(totals) {
     viewBox: '0 0 200 200',
     class: 'donut',
     role: 'img',
-    'aria-label': `Recurring spending is ${Math.round(share * 100)} percent of the total`,
+    'aria-label': `Spending breakdown: ${slices
+        .map(([name, amount]) => `${name} ${percentText(amount)}`)
+        .join(', ')}`,
   });
   svg.appendChild(svgNode('circle', { cx, cy, r: radius, class: 'donut-track' }));
 
-  if (recurring > 0) {
+  // Each slice is a full circle with a dash pattern, rotated so the first one
+  // starts at 12 o'clock; the negative offset skips the slices already drawn.
+  let offset = 0;
+  for (const [, amount, className] of slices) {
+    const fraction = amount / sliceTotal;
     svg.appendChild(svgNode('circle', {
       cx, cy, r: radius,
-      class: 'donut-recurring',
+      class: `donut-slice ${className}`,
       transform: `rotate(-90 ${cx} ${cy})`,
-      'stroke-dasharray': `${circumference * share} ${circumference}`,
+      'stroke-dasharray': `${circumference * fraction} ${circumference}`,
+      'stroke-dashoffset': `${-circumference * offset}`,
     }));
-  }
-
-  if (oneTime > 0) {
-    svg.appendChild(svgNode('circle', {
-      cx, cy, r: radius,
-      class: 'donut-onetime',
-      transform: `rotate(-90 ${cx} ${cy})`,
-      'stroke-dasharray': `${circumference * (1 - share)} ${circumference}`,
-      'stroke-dashoffset': `${-circumference * share}`,
-    }));
+    offset += fraction;
   }
 
   chartText(svg, cx, cy - 2, compactMoney(actual), 'donut-total');
   chartText(svg, cx, cy + 18, 'total spent', 'donut-sub');
   holder.appendChild(svg);
 
-  for (const [name, amount, className] of [
-    ['Recurring', recurring, 'recurring'],
-    ['One-time', oneTime, 'onetime'],
-  ]) {
+  for (const [name, amount, className] of allSlices) {
     const row = el('div', 'donut-legend-row');
     const label = el('span', 'name');
     label.appendChild(el('i', `dot ${className}`));
     label.appendChild(document.createTextNode(name));
     row.appendChild(label);
-    row.appendChild(el('span', '', `${money.format(amount)} · ${Math.round((amount / actual) * 100)}%`));
+    row.appendChild(el('span', '', `${money.format(amount)} · ${percentText(amount)}`));
     legend.appendChild(row);
   }
 }

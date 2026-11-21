@@ -99,18 +99,18 @@
         <div class="chart-block">
           <div class="chart-head">
             <div>
-              <h3 id="spendingChartTitle">Spending vs budget</h3>
+              <h3 id="spendingChartTitle">Total spending</h3>
               <div class="period-switch chart-view-switch" role="group" aria-label="Chart view">
-                <button type="button" class="period-btn chart-view-btn active" data-chart-view="budget" aria-pressed="true">Vs budget</button>
-                <button type="button" class="period-btn chart-view-btn" data-chart-view="total" aria-pressed="false">Total spent</button>
+                <button type="button" class="period-btn chart-view-btn" data-chart-view="budget" aria-pressed="false">Vs budget</button>
+                <button type="button" class="period-btn chart-view-btn active" data-chart-view="total" aria-pressed="true">Total spent</button>
               </div>
             </div>
-            <div class="chart-legend" id="chartLegendBudget">
+            <div class="chart-legend" id="chartLegendBudget" hidden>
               <span><i class="swatch under"></i> Under budget</span>
               <span><i class="swatch over"></i> Over budget</span>
               <span><i class="swatch avg"></i> Avg left over</span>
             </div>
-            <div class="chart-legend" id="chartLegendTotal" hidden>
+            <div class="chart-legend" id="chartLegendTotal">
               <span><i class="swatch spent"></i> Spent</span>
               <span><i class="swatch budget"></i> Budget</span>
               <span><i class="swatch avg-spent"></i> Yearly average</span>
@@ -121,7 +121,7 @@
 
         <div class="stats-grid">
           <div class="chart-block">
-            <h3>Recurring vs one-time</h3>
+            <h3>Spending breakdown</h3>
             <div class="donut-holder" id="recurringChart"></div>
             <div class="donut-legend" id="recurringLegend"></div>
           </div>
