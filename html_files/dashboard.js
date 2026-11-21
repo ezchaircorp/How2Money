@@ -39,9 +39,6 @@ const state = {
   taxRates: null,
   taxDirty: false,
   taxEstimated: true,
-  // Last frequency each Big Picture row was showing. Switching Monthly/Yearly
-  // uses it to carry the amount over (1000 monthly -> 12000 yearly and back).
-  bigFrequencies: {},
   // 'mongo' normally; 'demo' when the server fell back to the workbook.
   mode: 'mongo',
   statsPeriod: 'month',
@@ -1179,11 +1176,28 @@ function estimateMonthlyTax(monthlyIncome) {
   return num(state.bigPicture?.totals?.estimated_tax);
 }
 
+// The Monthly/Yearly picker is a two-button switch rather than a <select>, so
+// read and write its value through these helpers.
+function frequencyValue(node) {
+  return node?.dataset.value === 'yearly' ? 'yearly' : 'monthly';
+}
+
+function setFrequencyValue(node, value) {
+  if (!node) return;
+  const next = value === 'yearly' ? 'yearly' : 'monthly';
+  node.dataset.value = next;
+  for (const button of node.querySelectorAll('.freq-switch-btn')) {
+    const active = button.dataset.freq === next;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+
 function monthlyValueOf(category) {
   const field = BIG_PICTURE_FIELDS.find(entry => entry.category === category);
   if (!field) return 0;
   const amount = num(document.getElementById(field.inputId)?.value);
-  const frequency = document.getElementById(field.frequencyId)?.value;
+  const frequency = frequencyValue(document.getElementById(field.frequencyId));
   return amount * (MONTHLY_MULTIPLIER[frequency] ?? 1);
 }
 
@@ -1195,7 +1209,7 @@ function captureBigPictureDrafts() {
     const input = document.getElementById(field.inputId);
     const frequency = document.getElementById(field.frequencyId);
     if (!input || !frequency) continue;
-    drafts.set(field.category, { amount: input.value, frequency: frequency.value });
+    drafts.set(field.category, { amount: input.value, frequency: frequencyValue(frequency) });
   }
   return drafts;
 }
@@ -1217,7 +1231,7 @@ function renderBigPicture(drafts = null) {
     const draft = drafts ? drafts.get(field.category) : null;
 
     let amount = draft ? num(draft.amount) : num(entry?.amount);
-    let frequencyValue = draft
+    let freqValue = draft
         ? draft.frequency
         : (entry?.frequency === 'yearly' ? 'yearly' : 'monthly');
 
@@ -1225,12 +1239,11 @@ function renderBigPicture(drafts = null) {
     // as a normal monthly amount until the person edits the row.
     if (field.category === 'tax' && !draft && !entry) {
       amount = num(state.bigPicture?.totals?.estimated_tax);
-      frequencyValue = 'monthly';
+      freqValue = 'monthly';
     }
 
     input.value = amount > 0 ? amount.toFixed(2) : '';
-    frequency.value = frequencyValue;
-    state.bigFrequencies[field.category] = frequencyValue;
+    setFrequencyValue(frequency, freqValue);
   }
 
   updateBigPictureSummary();
@@ -1242,7 +1255,7 @@ function bigPictureFormValues() {
     const input = document.getElementById(field.inputId);
     const frequency = document.getElementById(field.frequencyId);
     const amount = Math.max(0, num(input?.value));
-    const freq = frequency?.value === 'yearly' ? 'yearly' : 'monthly';
+    const freq = frequencyValue(frequency);
     values[field.category] = {
       amount,
       frequency: freq,
@@ -1637,40 +1650,50 @@ for (const eventName of ['input', 'change']) {
   document.getElementById('bigPictureForm').addEventListener(eventName, (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (!target.matches('[data-big-category], [data-big-frequency]')) return;
+    if (!target.matches('[data-big-category]')) return;
 
-    const taxInput = document.getElementById('bigPictureTax');
-
-    // Changing a row's Monthly/Yearly switch converts the displayed number so
-    // the money itself stays put: $1,000 monthly becomes $12,000 yearly, and
-    // switching back lands on $1,000 again.
-    if (target.matches('[data-big-frequency]')) {
-      const category = target.dataset.bigFrequency;
-      const field = BIG_PICTURE_FIELDS.find(entry => entry.category === category);
-      const previous = state.bigFrequencies[category] ?? 'monthly';
-      if (field && target.value !== previous) {
-        const input = document.getElementById(field.inputId);
-        const monthly = num(input?.value) * (MONTHLY_MULTIPLIER[previous] ?? 1);
-        const next = MONTHLY_MULTIPLIER[target.value] ?? 1;
-        if (input) input.value = monthly > 0 ? (monthly / next).toFixed(2) : '';
-        state.bigFrequencies[category] = target.value;
-      }
-    }
-
-    // A frequency switch on the tax row counts as an edit too, so the income
-    // estimate stops overwriting it.
-    if (target === taxInput || target.matches('[data-big-frequency="tax"]')) state.taxDirty = true;
+    // Editing the tax row counts as an override, so the income estimate stops
+    // overwriting it.
+    if (target.matches('[data-big-category="tax"]')) state.taxDirty = true;
     updateBigPictureSummary();
   });
 }
+
+// Clicking either side of a Monthly/Yearly switch carries the amount over to
+// the new timeframe, so the money itself stays put: $1,000 monthly becomes
+// $12,000 yearly, and switching back lands on $1,000 again.
+document.getElementById('bigPictureForm').addEventListener('click', (event) => {
+  const target = event.target;
+  const button = target instanceof Element ? target.closest('.freq-switch-btn') : null;
+  if (!button) return;
+  const control = button.closest('[data-big-frequency]');
+  if (!control) return;
+
+  const category = control.dataset.bigFrequency;
+  const previous = frequencyValue(control);
+  const next = button.dataset.freq === 'yearly' ? 'yearly' : 'monthly';
+  if (next === previous) return;
+
+  const field = BIG_PICTURE_FIELDS.find(entry => entry.category === category);
+  if (field) {
+    const input = document.getElementById(field.inputId);
+    const monthly = num(input?.value) * (MONTHLY_MULTIPLIER[previous] ?? 1);
+    if (input) {
+      input.value = monthly > 0 ? (monthly / (MONTHLY_MULTIPLIER[next] ?? 1)).toFixed(2) : '';
+    }
+  }
+
+  setFrequencyValue(control, next);
+  if (category === 'tax') state.taxDirty = true;
+  updateBigPictureSummary();
+});
 
 document.getElementById('resetTaxBtn').addEventListener('click', () => {
   const estimate = estimateMonthlyTax(monthlyValueOf('income'));
   const taxInput = document.getElementById('bigPictureTax');
   const taxFrequency = document.getElementById('bigPictureTaxFreq');
   if (taxInput) taxInput.value = estimate > 0 ? estimate.toFixed(2) : '';
-  if (taxFrequency) taxFrequency.value = 'monthly';
-  state.bigFrequencies.tax = 'monthly';
+  setFrequencyValue(taxFrequency, 'monthly');
   state.taxDirty = false;
   state.taxEstimated = true;
   updateBigPictureSummary();

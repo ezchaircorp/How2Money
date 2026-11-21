@@ -156,11 +156,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureIncomeMonthly" />
               </div>
-              <select id="bigPictureIncomeFreq" class="big-picture-freq" data-big-frequency="income"
-                      aria-label="Income frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureIncomeFreq" role="group"
+                   aria-label="Income frequency" data-big-frequency="income"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureIncomeMonthly">$0.00 / mo</span>
             </div>
 
@@ -176,11 +177,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureTaxMonthly" />
               </div>
-              <select id="bigPictureTaxFreq" class="big-picture-freq" data-big-frequency="tax"
-                      aria-label="Tax frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureTaxFreq" role="group"
+                   aria-label="Tax frequency" data-big-frequency="tax"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureTaxMonthly">$0.00 / mo</span>
             </div>
 
@@ -192,11 +194,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureDebtMonthly" />
               </div>
-              <select id="bigPictureDebtFreq" class="big-picture-freq" data-big-frequency="debt_payment"
-                      aria-label="Debt payments frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureDebtFreq" role="group"
+                   aria-label="Debt payments frequency" data-big-frequency="debt_payment"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureDebtMonthly">$0.00 / mo</span>
             </div>
 
@@ -210,11 +213,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureSchoolingMonthly" />
               </div>
-              <select id="bigPictureSchoolingFreq" class="big-picture-freq" data-big-frequency="schooling"
-                      aria-label="Schooling expenses frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureSchoolingFreq" role="group"
+                   aria-label="Schooling expenses frequency" data-big-frequency="schooling"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureSchoolingMonthly">$0.00 / mo</span>
             </div>
 
@@ -228,11 +232,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureInsuranceHealthMonthly" />
               </div>
-              <select id="bigPictureInsuranceHealthFreq" class="big-picture-freq" data-big-frequency="insurance_health"
-                      aria-label="Health insurance frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureInsuranceHealthFreq" role="group"
+                   aria-label="Health insurance frequency" data-big-frequency="insurance_health"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureInsuranceHealthMonthly">$0.00 / mo</span>
             </div>
 
@@ -246,11 +251,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureInsuranceHomeMonthly" />
               </div>
-              <select id="bigPictureInsuranceHomeFreq" class="big-picture-freq" data-big-frequency="insurance_home"
-                      aria-label="Home insurance frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureInsuranceHomeFreq" role="group"
+                   aria-label="Home insurance frequency" data-big-frequency="insurance_home"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureInsuranceHomeMonthly">$0.00 / mo</span>
             </div>
 
@@ -264,11 +270,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureInsuranceAutoMonthly" />
               </div>
-              <select id="bigPictureInsuranceAutoFreq" class="big-picture-freq" data-big-frequency="insurance_auto"
-                      aria-label="Auto insurance frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureInsuranceAutoFreq" role="group"
+                   aria-label="Auto insurance frequency" data-big-frequency="insurance_auto"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureInsuranceAutoMonthly">$0.00 / mo</span>
             </div>
 
@@ -282,11 +289,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureInsuranceOtherMonthly" />
               </div>
-              <select id="bigPictureInsuranceOtherFreq" class="big-picture-freq" data-big-frequency="insurance_other"
-                      aria-label="Other insurance frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureInsuranceOtherFreq" role="group"
+                   aria-label="Other insurance frequency" data-big-frequency="insurance_other"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureInsuranceOtherMonthly">$0.00 / mo</span>
             </div>
 
@@ -298,11 +306,12 @@
                        min="0" step="0.01" inputmode="decimal" placeholder="0.00"
                        aria-describedby="bigPictureSavingsMonthly" />
               </div>
-              <select id="bigPictureSavingsFreq" class="big-picture-freq" data-big-frequency="savings"
-                      aria-label="Savings goals frequency">
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+              <div class="freq-switch" id="bigPictureSavingsFreq" role="group"
+                   aria-label="Savings goals frequency" data-big-frequency="savings"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
               <span class="big-picture-monthly" id="bigPictureSavingsMonthly">$0.00 / mo</span>
             </div>
           </div>

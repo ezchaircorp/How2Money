@@ -649,7 +649,7 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 }
 .big-picture-row {
   display:grid;
-  grid-template-columns:minmax(160px, 1fr) minmax(150px, 1.1fr) 120px minmax(110px, 0.75fr);
+  grid-template-columns:minmax(160px, 1fr) minmax(150px, 1.1fr) auto minmax(110px, 0.75fr);
   gap:0.75rem; align-items:center;
   padding:0.8rem 0; border-bottom:1px solid var(--border);
 }
@@ -667,8 +667,7 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
   position:absolute; left:0.7rem; z-index:1;
   font-size:0.8rem; color:var(--muted); pointer-events:none;
 }
-.big-picture-input input,
-.big-picture-freq {
+.big-picture-input input {
   width:100%; padding:0.6rem 0.7rem;
   border:1px solid var(--border); border-radius:2px;
   font-family:'Inter',sans-serif; font-size:0.82rem; color:var(--text);
@@ -680,13 +679,28 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 }
 .big-picture-input input::-webkit-outer-spin-button,
 .big-picture-input input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
-.big-picture-freq {
-  appearance:none; padding-right:2rem;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 0.6rem center;
+/* Monthly/Yearly picker: a two-option switch instead of a dropdown, so the
+   active timeframe is always visible. */
+.freq-switch {
+  display:inline-flex; align-items:stretch; justify-self:start;
+  padding:2px; gap:2px;
+  border:1px solid var(--border); border-radius:999px;
+  background:var(--warm);
+  transition:border-color 0.2s, box-shadow 0.2s;
 }
-.big-picture-input input:focus,
-.big-picture-freq:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,0.15); }
+.freq-switch:focus-within {
+  border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,0.15);
+}
+.freq-switch-btn {
+  appearance:none; border:none; background:none; cursor:pointer;
+  padding:0.35rem 0.7rem; border-radius:999px;
+  font-family:'Inter',sans-serif; font-size:0.72rem; font-weight:500;
+  line-height:1.1; color:var(--muted); white-space:nowrap;
+  transition:background 0.15s, color 0.15s;
+}
+.freq-switch-btn.active { background:var(--navy); color:var(--white); }
+.freq-switch-btn:focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
+.big-picture-input input:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,0.15); }
 .big-picture-monthly {
   font-size:0.74rem; color:var(--muted); text-align:right; white-space:nowrap;
 }
@@ -708,7 +722,7 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 
 @media (max-width:1040px) {
   .big-picture-row {
-    grid-template-columns:minmax(145px, 1fr) minmax(140px, 1fr) 110px;
+    grid-template-columns:minmax(145px, 1fr) minmax(140px, 1fr) auto;
   }
   .big-picture-monthly { grid-column:2 / -1; text-align:left; margin-top:-0.35rem; }
 }
