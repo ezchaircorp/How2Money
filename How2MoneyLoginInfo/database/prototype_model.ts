@@ -459,7 +459,7 @@ export function statsPayload(data: ProfileData, requested: string | null) {
     const year = today.getFullYear();
     const month = today.getMonth();
     const shortMonth = (date: Date) => date.toLocaleDateString('en-US', { month: 'short' });
-    const points: { label: string; from: string; to: string; expected: number }[] = [];
+    const points: { label: string; from: string; to: string; expected: number; fullMonth: boolean }[] = [];
     let from: Date;
     let to: Date;
     let label: string;
@@ -478,6 +478,7 @@ export function statsPayload(data: ProfileData, requested: string | null) {
                 from: isoDay(date),
                 to: isoDay(date),
                 expected: periodBudget / 7,
+                fullMonth: false,
             });
         }
     } else if (period === 'month') {
@@ -506,6 +507,7 @@ export function statsPayload(data: ProfileData, requested: string | null) {
                 from: isoDay(startDate),
                 to: isoDay(endDate),
                 expected: (periodBudget * weekDays) / daysInMonth,
+                fullMonth: false,
             });
             weekStart = weekEnd + 1;
         }
@@ -521,6 +523,7 @@ export function statsPayload(data: ProfileData, requested: string | null) {
                 from: isoDay(first),
                 to: isoDay(new Date(first.getFullYear(), first.getMonth() + 1, 0)),
                 expected: monthlyBudget,
+                fullMonth: true,
             });
         }
     } else {
@@ -535,6 +538,7 @@ export function statsPayload(data: ProfileData, requested: string | null) {
                 from: isoDay(start),
                 to: isoDay(new Date(year, index + 1, 0)),
                 expected: monthlyBudget,
+                fullMonth: true,
             });
         }
     }
@@ -587,17 +591,55 @@ export function statsPayload(data: ProfileData, requested: string | null) {
         ? roundCents(sum(yearRows) / historyPoints(firstDay, lastDay, period))
         : 0;
 
+    // Forecast: average the recurring total over the last few months that have
+    // any recurring transactions, then fill the future points with it. The
+    // current month may be partial, but it is still the right anchor when it is
+    // the only month with data.
+    const recurringByMonth = new Map<string, number>();
+    for (const row of allTransactions) {
+        if (!isTrue(row.recurring)) continue;
+        const key = dayText(row.spent_on).slice(0, 7);
+        recurringByMonth.set(key, (recurringByMonth.get(key) ?? 0) + toNumber(row.amount));
+    }
+    const recurringMonths = [...recurringByMonth.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .slice(-3);
+    const monthlyRecurringForecast = recurringMonths.length > 0
+        ? recurringMonths.reduce((total, [, amount]) => total + amount, 0) / recurringMonths.length
+        : 0;
+    const todayIso = isoDay(today);
+    const daysInRange = (fromDay: string, toDay: string) =>
+        Math.round(
+            (new Date(`${toDay}T00:00:00`).getTime() - new Date(`${fromDay}T00:00:00`).getTime()) / 86400000
+        ) + 1;
+
     return {
         period,
         range: { label, from: start, to: end },
-        series: points.map(point => ({
-            label: point.label,
-            total: roundCents(sum(inPeriod.filter(row => {
+        series: points.map(point => {
+            const pointRows = inPeriod.filter(row => {
                 const day = dayText(row.spent_on);
                 return day >= point.from && day <= point.to;
-            }))),
-            expected: roundCents(point.expected),
-        })),
+            });
+            const pointActual = sum(pointRows);
+            const current = todayIso >= point.from && todayIso <= point.to;
+            const future = point.from > todayIso;
+            const forecast = future
+                ? (point.fullMonth
+                    ? monthlyRecurringForecast
+                    : (monthlyRecurringForecast * daysInRange(point.from, point.to)) / 30.4375)
+                : 0;
+            return {
+                label: point.label,
+                from: point.from,
+                to: point.to,
+                total: roundCents(future ? forecast : pointActual),
+                actual: roundCents(pointActual),
+                expected: roundCents(point.expected),
+                current,
+                projected: future,
+            };
+        }),
         categories: BUCKETS.map(({ bucket, label: bucketLabel }) => {
             const expense = expenses.find(row => row.category === bucket);
             const spent = sum(inPeriod.filter(row => row.bucket === bucket));

@@ -438,8 +438,12 @@ function renderSpendingChart(series, yearlyAverage = 0) {
     // Average leftover line: the mean bar position across the whole period.
     // Drawn edge to edge; bars above it spent less than average and bars below
     // it spent more.
+    // Keep the average grounded in recorded history; projected points are a
+    // forecast, not actual left-over money.
+    const actualPoints = series.filter(point => !point.projected);
+    const averagePoints = actualPoints.length > 0 ? actualPoints : series;
     const avgRemaining =
-        series.reduce((sum, point) => sum + remainingFor(point), 0) / series.length;
+        averagePoints.reduce((sum, point) => sum + remainingFor(point), 0) / averagePoints.length;
     const avgLine = svgNode('line', {
       x1: left, y1: yFor(avgRemaining), x2: W - right, y2: yFor(avgRemaining),
       class: 'chart-line avg',
@@ -464,21 +468,25 @@ function renderSpendingChart(series, yearlyAverage = 0) {
       const height = Math.max(1, (total / yScale) * swing);
       const barTop = zeroY - height;
 
+      const projected = Boolean(point.projected);
       const bar = svgNode('rect', {
         x: xCenter(index) - barWidth / 2,
         y: barTop,
         width: barWidth,
         height,
         rx: 1,
-        class: 'chart-bar total',
+        class: `chart-bar total${projected ? ' projected' : ''}`,
       });
       const title = svgNode('title');
-      title.textContent = `${point.label}: ${money.format(total)} spent`;
+      title.textContent = projected
+          ? `${point.label}: ${money.format(total)} expected from recurring`
+          : `${point.label}: ${money.format(total)} spent`;
       bar.appendChild(title);
       svg.appendChild(bar);
 
       if (showValues) {
-        chartText(svg, xCenter(index), barTop - 5, compactMoney(total), 'chart-value');
+        chartText(svg, xCenter(index), barTop - 5,
+            `${projected ? '~' : ''}${compactMoney(total)}`, 'chart-value');
       }
       return;
     }
@@ -486,7 +494,11 @@ function renderSpendingChart(series, yearlyAverage = 0) {
     const total = num(point.total);
     const expected = num(point.expected);
     const remaining = expected - total;
+    const projected = Boolean(point.projected);
 
+    // A future point with no recurring forecast has no bar; the axis diamond
+    // still tells the person the section is expected rather than actual.
+    if (projected && total < 0.005) return;
     if (Math.abs(remaining) < 0.005) return;
 
     const kind = remaining > 0 ? 'under' : 'over';
@@ -499,19 +511,22 @@ function renderSpendingChart(series, yearlyAverage = 0) {
       width: barWidth,
       height,
       rx: 1,
-      class: `chart-bar ${kind}`,
+      class: `chart-bar ${kind}${projected ? ' projected' : ''}`,
     });
     const title = svgNode('title');
+    const action = projected ? 'expected recurring' : 'spent';
+    const budgetWord = projected ? 'expected ' : '';
     title.textContent = remaining > 0
-        ? `${point.label}: ${money.format(total)} spent · ${money.format(remaining)} under budget`
-        : `${point.label}: ${money.format(total)} spent · ${money.format(-remaining)} over budget`;
+        ? `${point.label}: ${money.format(total)} ${action} · ${money.format(remaining)} ${budgetWord}under budget`
+        : `${point.label}: ${money.format(total)} ${action} · ${money.format(-remaining)} ${budgetWord}over budget`;
     bar.appendChild(title);
     svg.appendChild(bar);
 
     if (showValues) {
+      const valueLabel = remaining > 0 ? compactMoney(remaining) : `-${compactMoney(-remaining)}`;
       chartText(svg, xCenter(index),
           remaining > 0 ? barTop - 5 : zeroY + height + 12,
-          remaining > 0 ? compactMoney(remaining) : `-${compactMoney(-remaining)}`,
+          `${projected ? '~' : ''}${valueLabel}`,
           'chart-value');
     }
   });
@@ -519,7 +534,41 @@ function renderSpendingChart(series, yearlyAverage = 0) {
   const labelEvery = series.length > 16 ? Math.ceil(series.length / 8) : 1;
   series.forEach((point, index) => {
     if (index % labelEvery !== 0 && index !== series.length - 1) return;
-    chartText(svg, xCenter(index), H - 14, point.label, 'chart-label');
+    chartText(svg, xCenter(index), H - 34, point.label, 'chart-label');
+  });
+
+  // NOW under the point that contains today, and a small diamond under every
+  // future point fed by the recurring forecast. Both live below the axis label
+  // so they read as part of the date/month tick, not the bars.
+  series.forEach((point, index) => {
+    if (point.current) {
+      const badgeWidth = 34;
+      const badgeHeight = 14;
+      const badge = svgNode('rect', {
+        x: xCenter(index) - badgeWidth / 2,
+        y: H - 24,
+        width: badgeWidth,
+        height: badgeHeight,
+        rx: 7,
+        class: 'chart-now-badge',
+      });
+      const badgeTitle = svgNode('title');
+      badgeTitle.textContent = 'Current period';
+      badge.appendChild(badgeTitle);
+      svg.appendChild(badge);
+      chartText(svg, xCenter(index), H - 13, 'NOW', 'chart-now-text');
+    } else if (point.projected) {
+      const size = 4.5;
+      const icon = svgNode('path', {
+        d: `M ${xCenter(index)} ${H - 17 - size} L ${xCenter(index) + size} ${H - 17} ` +
+           `L ${xCenter(index)} ${H - 17 + size} L ${xCenter(index) - size} ${H - 17} Z`,
+        class: 'chart-expected-icon',
+      });
+      const iconTitle = svgNode('title');
+      iconTitle.textContent = 'Expected from recurring transactions';
+      icon.appendChild(iconTitle);
+      svg.appendChild(icon);
+    }
   });
 
   holder.appendChild(svg);

@@ -520,6 +520,26 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 .chart-bar.empty { fill:var(--border); }
 .chart-bar.total { fill:var(--slate); }
 .chart-bar:hover { opacity:0.75; }
+/* Forecast points: recurring-only projections. A dashed gold outline and a
+   lighter fill keep them from reading as logged spending. */
+.chart-bar.projected {
+  fill:var(--gold-lt);
+  stroke:var(--gold); stroke-width:1.5; stroke-dasharray:4 3;
+  opacity:0.85;
+}
+.chart-bar.projected:hover { opacity:0.95; }
+
+/* NOW marker under the point that contains today. */
+.chart-now-badge { fill:var(--navy); }
+.chart-now-text {
+  font-family:'Inter',sans-serif; font-size:8px; font-weight:600;
+  fill:var(--white); letter-spacing:0.08em;
+}
+/* Diamond under future points fed by the recurring forecast. */
+.chart-expected-icon {
+  fill:var(--gold-lt); stroke:var(--gold); stroke-width:1.5;
+  stroke-linejoin:round;
+}
 .chart-zero-line { stroke:var(--muted); stroke-width:1.5; }
 .chart-line {
   fill:none; stroke:var(--gold); stroke-width:2;
@@ -538,6 +558,12 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 }
 .swatch.avg-spent { background:var(--navy); }
 .swatch.spent { background:var(--slate); }
+/* Expected (forecast) swatch mirrors the diamond drawn under future points. */
+.swatch.expected {
+  background:transparent; border:1.5px solid var(--gold);
+  width:8px; height:8px; border-radius:0;
+  transform:rotate(45deg);
+}
 
 .stats-grid {
   display:grid; grid-template-columns:minmax(0, 0.8fr) minmax(0, 1.2fr);
