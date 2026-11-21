@@ -552,15 +552,25 @@ export function statsPayload(data: ProfileData, requested: string | null) {
     const recurring = sum(inPeriod.filter(row => isTrue(row.recurring)));
     const scale = setupMonthly > 0 ? periodBudget / setupMonthly : 0;
 
-    // The Stats donut splits spending five ways: recurring housing, recurring
-    // transport, everything else recurring, one-time groceries, and the rest of
-    // the one-time spending. Recurring wins over the category, so a recurring
-    // grocery bill lands in "Recurring" rather than the groceries slice.
-    const recurringRows = inPeriod.filter(row => isTrue(row.recurring));
-    const oneTimeRows = inPeriod.filter(row => !isTrue(row.recurring));
-    const recurringHousing = sum(recurringRows.filter(row => row.bucket === 'housing'));
-    const recurringTransport = sum(recurringRows.filter(row => row.bucket === 'transportation'));
-    const oneTimeGroceries = sum(oneTimeRows.filter(row => row.category === 'expense_food_groceries'));
+    // The Stats donut splits spending five ways: housing, transport, everything
+    // else recurring, groceries, and the rest of the one-time spending. The
+    // category wins over the recurring tag, so a recurring grocery bill stays in
+    // the groceries slice and a one-off housing cost still counts as housing.
+    const breakdown = {
+        housing: 0,
+        transport: 0,
+        groceries: 0,
+        recurring: 0,
+        oneTime: 0,
+    };
+    for (const row of inPeriod) {
+        const amount = toNumber(row.amount);
+        if (row.bucket === 'housing') breakdown.housing += amount;
+        else if (row.bucket === 'transportation') breakdown.transport += amount;
+        else if (row.category === 'expense_food_groceries') breakdown.groceries += amount;
+        else if (isTrue(row.recurring)) breakdown.recurring += amount;
+        else breakdown.oneTime += amount;
+    }
 
     // Average spending over the recorded history of the current year, so the
     // average line is one stable number no matter which period is selected.
@@ -610,14 +620,14 @@ export function statsPayload(data: ProfileData, requested: string | null) {
             taxEstimated: totals.tax_estimated,
             recurring: roundCents(recurring),
             oneTime: roundCents(actual - recurring),
-            // Same split the donut draws, with the residual buckets computed
-            // from the totals so rounding never leaves a visible gap.
+            // Same split the donut draws; every row lands in exactly one bucket
+            // because the classification is a single if/else chain.
             breakdown: {
-                recurring_housing: roundCents(recurringHousing),
-                recurring_transport: roundCents(recurringTransport),
-                recurring_other: roundCents(recurring - recurringHousing - recurringTransport),
-                one_time_groceries: roundCents(oneTimeGroceries),
-                one_time_other: roundCents((actual - recurring) - oneTimeGroceries),
+                housing: roundCents(breakdown.housing),
+                transport: roundCents(breakdown.transport),
+                recurring: roundCents(breakdown.recurring),
+                groceries: roundCents(breakdown.groceries),
+                one_time: roundCents(breakdown.oneTime),
             },
             recurringShare: actual > 0 ? recurring / actual : 0,
             yearlyAverage,

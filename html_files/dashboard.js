@@ -546,11 +546,11 @@ function renderRecurringChart(totals) {
   const hasBreakdown = breakdown && typeof breakdown === 'object';
   const allSlices = hasBreakdown
       ? [
-          ['Housing', num(breakdown.recurring_housing), 'housing'],
-          ['Transport', num(breakdown.recurring_transport), 'transport'],
-          ['Recurring', num(breakdown.recurring_other), 'recurring'],
-          ['Groceries', num(breakdown.one_time_groceries), 'groceries'],
-          ['One-time', num(breakdown.one_time_other), 'onetime'],
+          ['Housing', num(breakdown.housing), 'housing'],
+          ['Transport', num(breakdown.transport), 'transport'],
+          ['Recurring', num(breakdown.recurring), 'recurring'],
+          ['Groceries', num(breakdown.groceries), 'groceries'],
+          ['One-time', num(breakdown.one_time), 'onetime'],
         ]
       : [
           ['Recurring', recurring, 'recurring'],
