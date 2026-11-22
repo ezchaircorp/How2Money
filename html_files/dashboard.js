@@ -705,6 +705,136 @@ function renderBudgetChart(categories) {
   }
 }
 
+/* ─────────────────────────────────────────────────
+   PLAN LEVERS
+   Two monthly sliders under the spending chart. Releasing one writes the
+   amount straight into the Big Picture plan (debt_payment / savings), so the
+   form, the budget, and the charts all follow.
+───────────────────────────────────────────────── */
+const LEVER_FIELDS = {
+  savings: { category: 'savings', inputId: 'savingsLever', outputId: 'savingsLeverValue' },
+  debt: { category: 'debt_payment', inputId: 'debtLever', outputId: 'debtLeverValue' },
+};
+let leversSaving = false;
+let leversQueued = false;
+
+function leverValues() {
+  return {
+    savings: Math.max(0, num(document.getElementById('savingsLever')?.value)),
+    debt: Math.max(0, num(document.getElementById('debtLever')?.value)),
+  };
+}
+
+function refreshLeverOutputs() {
+  const values = leverValues();
+  for (const [key, field] of Object.entries(LEVER_FIELDS)) {
+    const output = document.getElementById(field.outputId);
+    if (output) output.textContent = `${money.format(values[key])} / mo`;
+  }
+}
+
+function renderPlanSliders(totals) {
+  const block = document.getElementById('planLevers');
+  if (!block) return;
+
+  const sliders = totals.sliders || {};
+  const max = Math.max(0, num(sliders.max));
+  const usable = Boolean(sliders.configured) && max > 0;
+
+  block.hidden = false;
+  block.classList.toggle('disabled', !usable);
+
+  for (const [key, field] of Object.entries(LEVER_FIELDS)) {
+    const input = document.getElementById(field.inputId);
+    if (!input) continue;
+    input.min = '0';
+    input.max = String(max);
+    input.step = '1';
+    input.disabled = !usable;
+    const current = Math.min(max, Math.max(0, num(sliders[key])));
+    input.value = String(current);
+  }
+  refreshLeverOutputs();
+
+  const note = document.getElementById('leverNote');
+  if (!note) return;
+  note.textContent = usable
+      ? `Monthly only. Each slider tops out at ${money.format(max)} per month — half of what is left after tax and fixed bills.`
+      : 'Monthly only. Add income and recurring bills on the Big Picture tab to use these sliders.';
+}
+
+// The planner is replaced wholesale, so rebuild its entries from what the
+// server currently has and swap in the two lever amounts (monthly).
+function leverEntries(values) {
+  const entries = (state.bigPicture.entries || [])
+      .filter(entry => entry.category !== 'debt_payment' && entry.category !== 'savings')
+      .map(entry => ({
+        category: entry.category,
+        amount: num(entry.amount),
+        frequency: entry.frequency === 'yearly' ? 'yearly' : 'monthly',
+      }));
+  if (values.debt > 0) entries.push({ category: 'debt_payment', amount: values.debt, frequency: 'monthly' });
+  if (values.savings > 0) entries.push({ category: 'savings', amount: values.savings, frequency: 'monthly' });
+  return entries;
+}
+
+// Put the saved amounts into the Big Picture form too. Other unsaved drafts in
+// that form are left alone.
+function syncLeverFields(values) {
+  for (const [key, field] of Object.entries(LEVER_FIELDS)) {
+    const definition = BIG_PICTURE_FIELDS.find(entry => entry.category === field.category);
+    if (!definition) continue;
+    const input = document.getElementById(definition.inputId);
+    const frequency = document.getElementById(definition.frequencyId);
+    if (input) input.value = values[key] > 0 ? values[key].toFixed(2) : '';
+    setFrequencyValue(frequency, 'monthly');
+  }
+  updateBigPictureSummary();
+}
+
+async function savePlanLevers() {
+  const inputs = Object.values(LEVER_FIELDS).map(field => document.getElementById(field.inputId));
+  if (inputs.some(input => input && input.disabled)) return;
+  if (leversSaving) {
+    leversQueued = true;
+    return;
+  }
+
+  const values = leverValues();
+  const status = document.getElementById('statsStatus');
+  leversSaving = true;
+  clearStatus(status);
+
+  try {
+    const result = await api(CONFIG.bigPictureEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entries: leverEntries(values) }),
+    });
+
+    if (!result.ok) {
+      showStatus(status, 'error', result.data.error || 'Could not update the plan.');
+      return;
+    }
+
+    applyProfile(result.data, {
+      preserveMonthlyDrafts: true,
+      preserveBigPictureDrafts: true,
+    });
+    syncLeverFields(values);
+    clearLoadWarning();
+    await loadStats();
+  } catch (_) {
+    showStatus(status, 'error', 'Could not reach the server. Is it running?');
+  } finally {
+    leversSaving = false;
+    if (leversQueued) {
+      leversQueued = false;
+      savePlanLevers();
+    }
+  }
+}
+
 function renderStatsSummary(totals) {
   const holder = document.getElementById('statsSummary');
   holder.innerHTML = '';
@@ -764,6 +894,7 @@ function renderStats(data) {
 
   renderStatsSummary(totals);
   renderSpendingChart(data.series, num(totals.yearlyAverage));
+  renderPlanSliders(totals);
   renderRecurringChart(totals);
   renderBudgetChart(data.categories);
 }
@@ -1474,6 +1605,17 @@ document.querySelectorAll('.period-btn:not(.chart-view-btn)').forEach(button => 
 document.querySelectorAll('.chart-view-btn').forEach(button => {
   button.addEventListener('click', () => setChartView(button.dataset.chartView));
 });
+
+// Plan levers: the labels follow while dragging, and letting go saves the plan.
+for (const field of Object.values(LEVER_FIELDS)) {
+  const input = document.getElementById(field.inputId);
+  if (!input) continue;
+  input.addEventListener('input', refreshLeverOutputs);
+  input.addEventListener('change', () => {
+    refreshLeverOutputs();
+    savePlanLevers();
+  });
+}
 
 /* ─────────────────────────────────────────────────
    TRANSACTION FORM

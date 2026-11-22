@@ -571,6 +571,31 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 }
 .stats-grid .chart-block { margin-top:0; }
 
+/* ── PLAN LEVERS (Stats) ── */
+.lever-badge {
+  font-size:0.62rem; font-weight:600; letter-spacing:0.06em;
+  text-transform:uppercase; color:var(--slate);
+  background:rgba(30,58,95,0.08); padding:0.15rem 0.45rem; border-radius:2px;
+}
+.lever-row {
+  display:grid; grid-template-columns:150px minmax(0, 1fr) 110px;
+  align-items:center; gap:0.9rem; padding:0.3rem 0;
+}
+.lever-label { font-size:0.8rem; font-weight:600; color:var(--navy); line-height:1.3; }
+.lever-unit { display:block; font-size:0.68rem; font-weight:400; color:var(--muted); }
+.lever-range { width:100%; margin:0; accent-color:var(--navy); cursor:pointer; }
+.lever-range:disabled { cursor:not-allowed; opacity:0.5; }
+.lever-value {
+  font-size:0.78rem; color:var(--slate); text-align:right;
+  font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.plan-levers.disabled .lever-value { color:var(--muted); }
+.lever-note { font-size:0.72rem; color:var(--muted); line-height:1.5; margin-top:0.45rem; }
+@media (max-width:640px) {
+  .lever-row { grid-template-columns:minmax(0, 1fr) 96px; gap:0.35rem 0.6rem; }
+  .lever-label { grid-column:1 / -1; }
+}
+
 .donut-holder { max-width:250px; margin:0.35rem auto 0.9rem; }
 .donut { width:100%; height:auto; }
 .donut-track { fill:none; stroke:var(--border); stroke-width:26; }

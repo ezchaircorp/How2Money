@@ -121,6 +121,28 @@
           <div class="chart-holder" id="spendingChart"></div>
         </div>
 
+        <!-- PLAN LEVERS: monthly-only debt/savings sliders feeding Big Picture -->
+        <div class="chart-block plan-levers" id="planLevers" hidden>
+          <div class="chart-head">
+            <h3>Plan levers</h3>
+            <span class="lever-badge">Monthly only</span>
+          </div>
+          <p class="chart-note">Move money into savings or debt payments. Both sliders are monthly, and the Big Picture amounts update when you let go.</p>
+          <div class="lever-row">
+            <label class="lever-label" for="savingsLever">Savings <span class="lever-unit">per month</span></label>
+            <input type="range" id="savingsLever" class="lever-range"
+                   min="0" max="0" step="1" value="0" disabled />
+            <output class="lever-value" id="savingsLeverValue" for="savingsLever">$0.00 / mo</output>
+          </div>
+          <div class="lever-row">
+            <label class="lever-label" for="debtLever">Debt payments <span class="lever-unit">per month</span></label>
+            <input type="range" id="debtLever" class="lever-range"
+                   min="0" max="0" step="1" value="0" disabled />
+            <output class="lever-value" id="debtLeverValue" for="debtLever">$0.00 / mo</output>
+          </div>
+          <p class="lever-note" id="leverNote">Monthly only.</p>
+        </div>
+
         <div class="stats-grid">
           <div class="chart-block">
             <h3>Spending breakdown</h3>

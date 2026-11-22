@@ -591,6 +591,12 @@ export function statsPayload(data: ProfileData, requested: string | null) {
         ? roundCents(sum(yearRows) / historyPoints(firstDay, lastDay, period))
         : 0;
 
+    // The Stats tab's two plan levers write monthly debt/savings into the Big
+    // Picture. Each caps at half of what is left after tax and the fixed
+    // recurring bills (schooling + insurance), so the two together can never
+    // push the plan negative and the cap stays put while a slider is dragged.
+    const leverBase = totals.income - totals.tax - (totals.recurring - totals.debt_payment);
+
     // Forecast: average the recurring total over the last few months that have
     // any recurring transactions, then fill the future points with it. The
     // current month may be partial, but it is still the right anchor when it is
@@ -658,6 +664,15 @@ export function statsPayload(data: ProfileData, requested: string | null) {
             difference: roundCents(actual - periodBudget),
             transactionCount: inPeriod.length,
             budgetSource: totals.configured ? 'big_picture' : 'monthly_setup',
+            // Monthly-only savings/debt sliders under the spending chart. They
+            // are meaningless without a configured Big Picture, so the client
+            // disables them when `configured` is false.
+            sliders: {
+                max: roundCents(Math.max(0, leverBase / 2)),
+                savings: roundCents(totals.savings),
+                debt: roundCents(totals.debt_payment),
+                configured: totals.configured,
+            },
             tax: roundCents(totals.tax),
             taxEstimated: totals.tax_estimated,
             recurring: roundCents(recurring),
