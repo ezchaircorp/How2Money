@@ -6,6 +6,7 @@
   <title>Dashboard — How2Money</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="nav.css" />
 </head>
 <body>
 
@@ -384,8 +385,13 @@
     <!-- PROFILE DETAILS -->
     <section class="card" id="profileCard" hidden>
       <span class="eyebrow">Profile</span>
-      <h2 class="profile-name" id="profileName">Prototype profile</h2>
-      <p class="profile-email" id="profileEmail">Shared demo profile — no account needed.</p>
+      <div class="profile-who">
+        <span class="h2m-avatar large" id="profileAvatar" aria-hidden="true" hidden></span>
+        <div class="profile-who-text">
+          <h2 class="profile-name" id="profileName">Prototype profile</h2>
+          <p class="profile-email" id="profileEmail">Shared demo profile — no account needed.</p>
+        </div>
+      </div>
       <ul class="profile-list" id="profileList"></ul>
       <p class="prototype-note">This prototype stores everything in one shared profile. Personal accounts will plug into the same dashboard later.</p>
     </section>

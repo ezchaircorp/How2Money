@@ -1,0 +1,61 @@
+/* Signed-in account menu in the nav, shared by every page.
+   nav.js swaps the page's Log in / Sign up button for a round letter
+   avatar (.h2m-avatar) that opens a small account menu. Colours match the
+   site's navy and gold. */
+
+.h2m-account { position: relative; display: flex; align-items: center; }
+
+.h2m-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0; box-sizing: border-box;
+  background: #C9A84C; color: #0A1628;
+  border: 2px solid rgba(201, 168, 76, 0.35);
+  font-family: 'Playfair Display', Georgia, serif; font-size: 1.05rem; font-weight: 700;
+  line-height: 1; user-select: none;
+}
+
+button.h2m-avatar {
+  cursor: pointer; padding: 0;
+  transition: border-color 0.2s, transform 0.1s;
+}
+button.h2m-avatar:hover,
+button.h2m-avatar[aria-expanded="true"] { border-color: #E8D5A3; }
+button.h2m-avatar:active { transform: scale(0.96); }
+button.h2m-avatar:focus-visible { outline: 2px solid #E8D5A3; outline-offset: 2px; }
+
+.h2m-avatar.small { width: 32px; height: 32px; font-size: 0.95rem; }
+.h2m-avatar.large { width: 54px; height: 54px; font-size: 1.5rem; }
+
+.h2m-menu {
+  position: absolute; top: calc(100% + 12px); right: 0; z-index: 200;
+  width: 230px; padding: 12px 0 6px;
+  background: #FFFFFF; border: 1px solid #E2DDD5; border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(10, 22, 40, 0.14);
+  font-family: 'Inter', sans-serif;
+}
+.h2m-menu[hidden] { display: none; }
+
+.h2m-menu-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 16px 10px; margin-bottom: 6px;
+  border-bottom: 1px solid #E2DDD5;
+}
+.h2m-menu-who { min-width: 0; }
+.h2m-menu-name {
+  font-size: 0.85rem; font-weight: 600; color: #0A1628;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.h2m-menu-email {
+  font-size: 0.75rem; color: #6B7280;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.h2m-menu-item {
+  display: block; width: 100%; box-sizing: border-box;
+  padding: 8px 16px; border: none; background: none; text-align: left;
+  font-family: 'Inter', sans-serif; font-size: 0.85rem; color: #2C2C2C;
+  text-decoration: none; cursor: pointer;
+}
+.h2m-menu-item:hover,
+.h2m-menu-item:focus-visible { background: #F7F5F0; outline: none; }
