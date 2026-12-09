@@ -19,7 +19,6 @@ const CONFIG = {
   statsEndpoint:             '/api/prototype/stats',
   transactionEndpoint:       '/api/prototype/transactions',
   removeTransactionEndpoint: '/api/prototype/transactions/remove',
-  monthlySetupEndpoint:      '/api/prototype/monthly-setup',
   bigPictureEndpoint:        '/api/prototype/big-picture',
 };
 
@@ -29,7 +28,6 @@ const CONFIG = {
 const state = {
   profile: {},
   buckets: [],
-  monthly: [],
   transactions: [],
   bigPicture: { entries: [], totals: {} },
   advice: null,
@@ -72,12 +70,6 @@ const DETAIL_LABELS = {
   expense_pets_grooming: 'Grooming & Boarding',
 };
 
-const FREQUENCIES = [
-  ['monthly', 'Monthly'],
-  ['yearly', 'Yearly'],
-  ['weekly', 'Weekly'],
-];
-
 const MONTHLY_MULTIPLIER = {
   monthly: 1,
   yearly: 1 / 12,
@@ -94,6 +86,11 @@ const BIG_PICTURE_FIELDS = [
     category: 'tax', label: 'Tax',
     inputId: 'bigPictureTax', frequencyId: 'bigPictureTaxFreq',
     monthlyId: 'bigPictureTaxMonthly',
+  },
+  {
+    category: 'housing', label: 'Housing',
+    inputId: 'bigPictureHousing', frequencyId: 'bigPictureHousingFreq',
+    monthlyId: 'bigPictureHousingMonthly',
   },
   {
     category: 'debt_payment', label: 'Debt payments',
@@ -664,7 +661,7 @@ function renderBudgetChart(categories) {
       .filter(category => num(category.actual) > 0 || num(category.expected) > 0);
 
   if (rows.length === 0) {
-    chartEmpty(holder, 'Set a monthly budget or add a transaction to compare them here.');
+    chartEmpty(holder, 'Add a transaction and each category it touches shows up here.');
     return;
   }
 
@@ -674,12 +671,17 @@ function renderBudgetChart(categories) {
     const actual = num(row.actual);
     const expected = num(row.expected);
     const difference = num(row.difference);
-    const kind = Math.abs(difference) < 0.005 ? 'flat' : difference > 0 ? 'over' : 'under';
+    // Housing has a target from the Big Picture plan; every other bucket is
+    // shown as plain spending, with no delta badge to argue about.
+    const hasTarget = expected > 0;
+    const kind = hasTarget
+        ? (Math.abs(difference) < 0.005 ? 'flat' : difference > 0 ? 'over' : 'under')
+        : 'flat';
 
     const wrap = el('div', 'budget-row');
     const head = el('div', 'budget-head');
     head.appendChild(el('span', 'budget-name', row.label || prettyKey(row.bucket)));
-    head.appendChild(el('span', `delta ${kind}`, signedMoney(difference)));
+    if (hasTarget) head.appendChild(el('span', `delta ${kind}`, signedMoney(difference)));
     wrap.appendChild(head);
 
     const track = el('div', 'budget-track');
@@ -698,7 +700,7 @@ function renderBudgetChart(categories) {
 
     const meta = el('div', 'budget-meta');
     meta.appendChild(el('span', '', `Spent ${money.format(actual)}`));
-    meta.appendChild(el('span', '', `Budget ${money.format(expected)}`));
+    if (hasTarget) meta.appendChild(el('span', '', `Budget ${money.format(expected)}`));
     wrap.appendChild(meta);
 
     holder.appendChild(wrap);
@@ -818,7 +820,6 @@ async function savePlanLevers() {
     }
 
     applyProfile(result.data, {
-      preserveMonthlyDrafts: true,
       preserveBigPictureDrafts: true,
     });
     syncLeverFields(values);
@@ -859,7 +860,7 @@ function renderStatsSummary(totals) {
           ? (num(totals.tax) > 0
               ? `Big Picture, after ${totals.taxEstimated ? 'estimated ' : ''}${money.format(num(totals.tax))} tax`
               : 'From the Big Picture plan')
-          : expected > 0 ? 'From the monthly setup' : 'Set a budget in Big Picture',
+          : 'Set a budget in Big Picture',
       cls: '',
     },
     {
@@ -989,10 +990,8 @@ function renderProfile() {
     ['Mode', account ? 'Your account' : 'Shared demo'],
     ['Big Picture budget', bigPictureBudget],
     ['Tax', taxText],
-    ['Expected per month', money.format(num(profile.total_monthly))],
     ['Actual this month', money.format(num(profile.actual_month))],
     ['Transactions this month', String(Number(profile.transaction_count) || 0)],
-    ['Categories set', `${Number(profile.category_count) || 0} of ${state.buckets.length}`],
     ['Last updated', formatWhen(profile.updated_at)],
   ];
 
@@ -1145,151 +1144,6 @@ function updateTransactionHint() {
 }
 
 /* ─────────────────────────────────────────────────
-   RENDERING — MONTHLY SETUP
-───────────────────────────────────────────────── */
-// Unsaved monthly inputs survive a transaction add/remove so switching tabs
-// in the middle of a setup edit doesn't quietly throw the edit away.
-function captureMonthlyDrafts() {
-  const drafts = new Map();
-  for (const tr of document.querySelectorAll('#monthlyBody tr')) {
-    const input = tr.querySelector('.monthly-input');
-    const frequency = tr.querySelector('.monthly-freq');
-    if (!input || !frequency) continue;
-    drafts.set(tr.dataset.bucket, { amount: input.value, frequency: frequency.value });
-  }
-  return drafts;
-}
-
-function normalizeMonthly(monthly, buckets, drafts = null) {
-  const byBucket = new Map((Array.isArray(monthly) ? monthly : []).map(m => [m.bucket, m]));
-
-  return buckets.map(bucket => {
-    const row = byBucket.get(bucket.bucket) || {};
-    const draft = drafts ? drafts.get(bucket.bucket) : null;
-    return {
-      bucket: bucket.bucket,
-      label: row.label || bucket.label,
-      categories: row.categories || bucket.categories || [],
-      weight: row.weight ?? bucket.weight ?? 0,
-      expected: draft ? num(draft.amount) : num(row.expected),
-      frequency: draft ? draft.frequency : (row.frequency || 'monthly'),
-      expectedMonthly: num(row.expectedMonthly),
-      actual: num(row.actual),
-      transactionCount: Number(row.transactionCount) || 0,
-      detail: row.detail || {},
-      updated_at: row.updated_at || null,
-    };
-  });
-}
-
-function renderMonthly() {
-  const body = document.getElementById('monthlyBody');
-  body.innerHTML = '';
-
-  for (const row of state.monthly) {
-    const tr = el('tr');
-    tr.dataset.bucket = row.bucket;
-    tr.dataset.actual = String(row.actual);
-
-    const nameCell = el('td');
-    nameCell.appendChild(el('span', 'plan-name', row.label));
-    if (row.transactionCount > 0) {
-      nameCell.appendChild(el('span', 'plan-cats',
-          `${row.transactionCount} transaction${row.transactionCount === 1 ? '' : 's'} this month`));
-    }
-    tr.appendChild(nameCell);
-
-    const expectedCell = el('td', 'num');
-    const amount = document.createElement('input');
-    amount.type = 'number';
-    amount.className = 'monthly-input';
-    amount.min = '0';
-    amount.step = '0.01';
-    amount.inputMode = 'decimal';
-    amount.placeholder = '0.00';
-    amount.value = row.expected > 0 ? row.expected.toFixed(2) : '';
-    amount.setAttribute('aria-label', `${row.label} expected monthly amount`);
-    expectedCell.appendChild(amount);
-    tr.appendChild(expectedCell);
-
-    const frequencyCell = el('td');
-    const frequency = document.createElement('select');
-    frequency.className = 'monthly-freq';
-    frequency.setAttribute('aria-label', `${row.label} frequency`);
-    for (const [value, label] of FREQUENCIES) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = label;
-      frequency.appendChild(option);
-    }
-    frequency.value = MONTHLY_MULTIPLIER[row.frequency] ? row.frequency : 'monthly';
-    frequencyCell.appendChild(frequency);
-    tr.appendChild(frequencyCell);
-
-    const actualCell = el('td', 'num actual-value', money.format(row.actual));
-    actualCell.title = 'Actual spending this month';
-    tr.appendChild(actualCell);
-
-    const diffCell = el('td', 'num delta-cell');
-    tr.appendChild(diffCell);
-
-    body.appendChild(tr);
-  }
-
-  updateMonthlyTotals();
-}
-
-function monthlyTotals() {
-  const rows = Array.from(document.querySelectorAll('#monthlyBody tr'));
-  let expected = 0;
-  let actual = 0;
-  let count = 0;
-
-  for (const tr of rows) {
-    const amount = num(tr.querySelector('.monthly-input').value);
-    const frequency = tr.querySelector('.monthly-freq').value;
-    expected += amount * (MONTHLY_MULTIPLIER[frequency] ?? 1);
-    actual += num(tr.dataset.actual);
-    if (amount > 0) count += 1;
-  }
-
-  return { rows, expected, actual, count };
-}
-
-function updateMonthlyRow(tr) {
-  const amount = num(tr.querySelector('.monthly-input').value);
-  const frequency = tr.querySelector('.monthly-freq').value;
-  const expectedMonthly = amount * (MONTHLY_MULTIPLIER[frequency] ?? 1);
-  const actual = num(tr.dataset.actual);
-  const cell = tr.querySelector('.delta-cell');
-
-  cell.innerHTML = '';
-  cell.className = 'num delta-cell';
-
-  if (amount <= 0) {
-    cell.textContent = '—';
-    return;
-  }
-
-  const difference = actual - expectedMonthly;
-  const kind = Math.abs(difference) < 0.005 ? 'flat' : (difference > 0 ? 'over' : 'under');
-  const badge = el('span', `delta ${kind}`, signedMoney(difference));
-  badge.title = 'Actual minus expected for this month';
-  cell.appendChild(badge);
-}
-
-function updateMonthlyTotals() {
-  const { rows, expected, actual, count } = monthlyTotals();
-
-  document.getElementById('monthlyTotals').textContent =
-      `Expected ${money.format(expected)} / month · Actual ${money.format(actual)} this month`;
-  document.getElementById('monthlyHint').textContent =
-      count ? `${count} of ${rows.length} categories set` : 'No expected amounts yet';
-
-  for (const tr of rows) updateMonthlyRow(tr);
-}
-
-/* ─────────────────────────────────────────────────
    RENDERING — BIG PICTURE
  ───────────────────────────────────────────────── */
 function bigPictureEntry(category) {
@@ -1332,8 +1186,8 @@ function monthlyValueOf(category) {
   return amount * (MONTHLY_MULTIPLIER[frequency] ?? 1);
 }
 
-// Unsaved planner inputs survive a transaction add/remove, just like the
-// monthly setup drafts.
+// Unsaved planner inputs survive a transaction add/remove, so switching tabs
+// in the middle of an edit doesn't quietly throw it away.
 function captureBigPictureDrafts() {
   const drafts = new Map();
   for (const field of BIG_PICTURE_FIELDS) {
@@ -1415,6 +1269,7 @@ function updateBigPictureSummary() {
   const income = values.income.monthly;
   const tax = values.tax.monthly;
   const recurring =
+      values.housing.monthly +
       values.debt_payment.monthly +
       values.schooling.monthly +
       values.insurance_health.monthly +
@@ -1486,19 +1341,16 @@ function fallbackPayload() {
     profile: {
       key: 'prototype',
       display_name: 'Prototype profile',
-      category_count: 0,
-      total_monthly: '0.00',
       actual_month: '0.00',
       transaction_count: 0,
       updated_at: null,
     },
     buckets: FALLBACK_BUCKETS,
-    monthly: [],
     big_picture: {
       entries: [],
       totals: {
         income: 0, tax: 0, tax_estimated: true, tax_source: 'estimated', estimated_tax: 0,
-        debt_payment: 0, schooling: 0, insurance: 0,
+        housing: 0, debt_payment: 0, schooling: 0, insurance: 0,
         insurance_health: 0, insurance_home: 0, insurance_auto: 0, insurance_other: 0,
         recurring: 0, savings: 0, budget: 0, configured: false,
       },
@@ -1519,14 +1371,12 @@ function setMode(mode) {
 }
 
 function applyProfile(data, options = {}) {
-  const drafts = options.preserveMonthlyDrafts ? captureMonthlyDrafts() : null;
   const bigPictureDrafts = options.preserveBigPictureDrafts ? captureBigPictureDrafts() : null;
 
   state.profile = data.profile || {};
   state.account = data.account || null;
   setMode(data.mode);
   state.buckets = Array.isArray(data.buckets) && data.buckets.length ? data.buckets : FALLBACK_BUCKETS;
-  state.monthly = normalizeMonthly(data.monthly, state.buckets, drafts);
   state.bigPicture = data.big_picture || { entries: [], totals: {} };
   state.taxRates = data.tax_rates || state.taxRates;
   state.transactions = Array.isArray(data.transactions) ? data.transactions : [];
@@ -1535,7 +1385,6 @@ function applyProfile(data, options = {}) {
   renderProfile();
   renderAdvice();
   renderTransactions();
-  renderMonthly();
   renderBigPicture(bigPictureDrafts);
 
   if (document.getElementById('transactionCategory').options.length === 0) {
@@ -1551,7 +1400,7 @@ function applyProfile(data, options = {}) {
    TABS
 ───────────────────────────────────────────────── */
 function showPanel(name) {
-  for (const panel of ['stats', 'bigPicture', 'monthly']) {
+  for (const panel of ['stats', 'bigPicture']) {
     const active = panel === name;
     const section = document.getElementById(`${panel}Panel`);
     const tab = document.getElementById(`${panel}Tab`);
@@ -1669,7 +1518,7 @@ document.getElementById('transactionForm').addEventListener('submit', async (eve
       return;
     }
 
-    applyProfile(result.data, { preserveMonthlyDrafts: true, preserveBigPictureDrafts: true });
+    applyProfile(result.data, { preserveBigPictureDrafts: true });
     clearLoadWarning();
     document.getElementById('transactionAmount').value = '';
     document.getElementById('transactionNote').value = '';
@@ -1713,67 +1562,9 @@ document.getElementById('transactionsList').addEventListener('click', async (eve
       return;
     }
 
-    applyProfile(result.data, { preserveMonthlyDrafts: true, preserveBigPictureDrafts: true });
-    clearLoadWarning();
-    showStatus(status, 'success', 'Transaction removed.');
-    loadStats();
-  } catch (_) {
-    showStatus(status, 'error', 'Could not reach the server. Is it running?');
-  } finally {
-    button.disabled = false;
-  }
-});
-
-/* ─────────────────────────────────────────────────
-   MONTHLY SETUP
-───────────────────────────────────────────────── */
-document.getElementById('monthlyBody').addEventListener('input', (event) => {
-  const target = event.target;
-  if (target instanceof Element && target.matches('.monthly-input, .monthly-freq')) {
-    updateMonthlyTotals();
-  }
-});
-
-document.getElementById('monthlyBody').addEventListener('change', (event) => {
-  const target = event.target;
-  if (target instanceof Element && target.matches('.monthly-input, .monthly-freq')) {
-    updateMonthlyTotals();
-  }
-});
-
-document.getElementById('saveMonthlyBtn').addEventListener('click', async () => {
-  const status = document.getElementById('monthlyStatus');
-  const button = document.getElementById('saveMonthlyBtn');
-  clearStatus(status);
-
-  const entries = [];
-  for (const tr of document.querySelectorAll('#monthlyBody tr')) {
-    const amount = num(tr.querySelector('.monthly-input').value);
-    if (!(amount > 0)) continue;
-    entries.push({
-      bucket: tr.dataset.bucket,
-      amount,
-      frequency: tr.querySelector('.monthly-freq').value,
-    });
-  }
-
-  button.disabled = true;
-
-  try {
-    const result = await api(CONFIG.monthlySetupEndpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ entries }),
-    });
-
-    if (!result.ok) {
-      showStatus(status, 'error', result.data.error || 'Could not save the monthly setup.');
-      return;
-    }
-
     applyProfile(result.data, { preserveBigPictureDrafts: true });
     clearLoadWarning();
-    showStatus(status, 'success', 'Monthly setup saved.');
+    showStatus(status, 'success', 'Transaction removed.');
     loadStats();
   } catch (_) {
     showStatus(status, 'error', 'Could not reach the server. Is it running?');
@@ -1877,7 +1668,7 @@ document.getElementById('bigPictureForm').addEventListener('submit', async (even
       return;
     }
 
-    applyProfile(result.data, { preserveMonthlyDrafts: true });
+    applyProfile(result.data);
     clearLoadWarning();
     showStatus(status, 'success', 'Big Picture saved. The Stats tab now uses this budget.');
     loadStats();

@@ -109,29 +109,6 @@ nav {
 .profile-list .v { color:var(--navy); font-weight:600; text-align:right; }
 .prototype-note { font-size:0.75rem; color:var(--muted); line-height:1.65; margin-top:1.25rem; }
 
-/* ── PLAN TABLE ── */
-.plan-table { width:100%; border-collapse:collapse; }
-.plan-table th {
-  text-align:left; font-size:0.68rem; font-weight:600; letter-spacing:0.1em;
-  text-transform:uppercase; color:var(--muted);
-  padding:0 0.75rem 0.6rem 0; border-bottom:1px solid var(--border);
-}
-.plan-table th.num, .plan-table td.num { text-align:right; }
-.plan-table td {
-  padding:0.9rem 0.75rem 0.9rem 0;
-  border-bottom:1px solid var(--border);
-  font-size:0.85rem; vertical-align:top;
-}
-.plan-table tr:last-child td { border-bottom:none; }
-.plan-name { display:block; font-weight:600; color:var(--navy); margin-bottom:0.2rem; }
-.plan-cats { display:block; font-size:0.72rem; color:var(--muted); line-height:1.5; }
-.plan-detail { display:block; font-size:0.72rem; color:var(--slate); line-height:1.6; margin-top:0.3rem; }
-.weight-pill {
-  display:inline-block; font-size:0.65rem; font-weight:600; letter-spacing:0.05em;
-  color:var(--slate); background:rgba(30,58,95,0.08); border-radius:2px;
-  padding:0.15rem 0.4rem; margin-top:0.35rem;
-}
-
 /* ── ADD EXPENSE FORM ── */
 .mode-note {
   display:inline-block; margin-top:1rem;
@@ -289,8 +266,6 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
   .form-row, .transaction-row { grid-template-columns:1fr; }
   .option-tabs { flex-wrap:wrap; }
   .option-tab { flex:1 1 auto; padding:0.65rem 0.75rem; }
-  .plan-table { display:block; overflow-x:auto; }
-  .monthly-table { display:table; }
 }
 
 /* ── DASHBOARD MODES ── */
@@ -381,33 +356,6 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 #transactionForm select:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,0.15); }
 #transactionStatus { margin-top:0.9rem; }
 
-/* ── MONTHLY SETUP TABLE ── */
-.monthly-wrap { overflow-x:auto; }
-.monthly-table { min-width:560px; }
-.monthly-table td { vertical-align:middle; }
-.monthly-table th { white-space:nowrap; }
-.monthly-input,
-.monthly-freq {
-  width:100%; padding:0.5rem 0.6rem;
-  border:1px solid var(--border); border-radius:2px;
-  font-family:'Inter',sans-serif; font-size:0.8rem; color:var(--text);
-  background:var(--white); outline:none;
-  transition:border-color 0.2s, box-shadow 0.2s;
-}
-.monthly-input {
-  min-width:92px; text-align:right; appearance:textfield;
-}
-.monthly-input::-webkit-outer-spin-button,
-.monthly-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
-.monthly-freq {
-  min-width:110px; appearance:none; padding-right:2rem;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat; background-position:right 0.6rem center;
-}
-.monthly-input:focus,
-.monthly-freq:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,0.15); }
-.actual-value { font-weight:600; color:var(--navy); }
-
 .delta {
   display:inline-block; padding:0.15rem 0.45rem; border-radius:2px;
   font-size:0.72rem; font-weight:600; white-space:nowrap;
@@ -415,13 +363,6 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
 .delta.over { color:var(--error); background:rgba(192,57,43,0.08); }
 .delta.under { color:var(--success); background:rgba(26,122,74,0.08); }
 .delta.flat { color:var(--muted); background:rgba(107,114,128,0.08); }
-
-.spend-foot {
-  display:flex; align-items:center; justify-content:space-between;
-  gap:1rem; flex-wrap:wrap; margin-top:1.25rem;
-}
-.spend-totals { font-size:0.82rem; font-weight:600; color:var(--navy); line-height:1.5; }
-#monthlyStatus { margin-top:0.9rem; }
 
 /* ── RECENT TRANSACTIONS ── */
 #transactionsList { max-height:520px; overflow-y:auto; }
@@ -436,7 +377,6 @@ footer { background:var(--navy); border-top:1px solid rgba(201,168,76,0.15); pad
   .transaction-row { grid-template-columns:1fr; }
   .option-tabs { flex-wrap:wrap; }
   .option-tab { flex:1 1 auto; padding:0.65rem 0.75rem; }
-  .monthly-table { display:table; }
 }
 
 /* ── STATS VIEW ── */

@@ -23,7 +23,7 @@
 <div class="page-header">
   <p class="breadcrumb"><a href="index.html">Home</a> / Dashboard</p>
   <h1>Your <em>dashboard</em></h1>
-  <p>Log one purchase at a time and compare it with what you expected to spend each month. Every entry updates a shared prototype profile, so you can watch the budget take shape.</p>
+  <p>Log one purchase at a time and compare it with your monthly budget. Every entry updates a shared prototype profile, so you can watch the plan take shape.</p>
 </div>
 
 <div class="dash-wrap">
@@ -67,10 +67,6 @@
         <button type="button" class="option-tab" id="bigPictureTab" role="tab"
                 aria-selected="false" aria-controls="bigPicturePanel" data-panel="bigPicture">
           Big picture
-        </button>
-        <button type="button" class="option-tab" id="monthlyTab" role="tab"
-                aria-selected="false" aria-controls="monthlyPanel" data-panel="monthly">
-          Monthly setup
         </button>
         <button type="button" class="add-transaction-btn" id="addTransactionBtn"
                 aria-haspopup="dialog" aria-controls="transactionModal">
@@ -151,7 +147,7 @@
           </div>
           <div class="chart-block">
             <h3>Over / under budget</h3>
-            <p class="chart-note">Actual spending against the budget for this period.</p>
+            <p class="chart-note">Actual spending this period. Housing is compared with your Big Picture row; the other categories are shown as spent.</p>
             <div class="budget-list" id="budgetChart"></div>
           </div>
         </div>
@@ -166,7 +162,7 @@
           </div>
           <p class="hint" id="bigPictureHint"></p>
         </div>
-        <p class="form-hint">Start with your gross income, before tax. Yearly amounts are divided by 12, then tax, debt, schooling, insurance, and savings come out of income. Tax starts as an estimate based on your income and can be replaced with your own number. Insurance is split into health, home, auto, and other. The result is the budget used on the Stats tab.</p>
+        <p class="form-hint">Start with your gross income, before tax. Yearly amounts are divided by 12, then tax, housing, debt, schooling, insurance, and savings come out of income. Tax starts as an estimate based on your income and can be replaced with your own number. Insurance is split into health, home, auto, and other. Housing is your rent or mortgage, and it is one of the recurring payments. The result is the budget used on the Stats tab.</p>
 
         <form id="bigPictureForm" novalidate>
           <div class="big-picture-list">
@@ -206,6 +202,25 @@
                 <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
               </div>
               <span class="big-picture-monthly" id="bigPictureTaxMonthly">$0.00 / mo</span>
+            </div>
+
+            <div class="big-picture-row">
+              <label class="big-picture-label" for="bigPictureHousing">
+                Housing <span class="optional">rent / mortgage</span>
+              </label>
+              <div class="big-picture-input">
+                <span class="money-prefix" aria-hidden="true">$</span>
+                <input type="number" id="bigPictureHousing" data-big-category="housing"
+                       min="0" step="0.01" inputmode="decimal" placeholder="0.00"
+                       aria-describedby="bigPictureHousingMonthly" />
+              </div>
+              <div class="freq-switch" id="bigPictureHousingFreq" role="group"
+                   aria-label="Housing frequency" data-big-frequency="housing"
+                   data-value="monthly">
+                <button type="button" class="freq-switch-btn active" data-freq="monthly" aria-pressed="true">Monthly</button>
+                <button type="button" class="freq-switch-btn" data-freq="yearly" aria-pressed="false">Yearly</button>
+              </div>
+              <span class="big-picture-monthly" id="bigPictureHousingMonthly">$0.00 / mo</span>
             </div>
 
             <div class="big-picture-row">
@@ -352,7 +367,7 @@
             <div class="stat-card">
               <span class="stat-label">Recurring payments</span>
               <span class="stat-value" id="bigPictureRecurringValue">$0.00</span>
-              <span class="stat-sub">debt + schooling + insurance</span>
+              <span class="stat-sub">housing + debt + schooling + insurance</span>
             </div>
             <div class="stat-card">
               <span class="stat-label">Savings</span>
@@ -373,39 +388,6 @@
           </div>
           <div class="status-msg" id="bigPictureStatus" role="status"></div>
         </form>
-      </section>
-
-      <!-- MONTHLY SETUP -->
-      <section class="card option-panel" id="monthlyPanel" role="tabpanel" aria-labelledby="monthlyTab" hidden>
-        <div class="card-head">
-          <div>
-            <span class="eyebrow">Monthly setup</span>
-            <h2>Expected vs. actual</h2>
-          </div>
-          <p class="hint" id="monthlyHint"></p>
-        </div>
-        <p class="form-hint">Set what you expect to spend each month. Actual spending updates automatically from the transactions you log in the other tab. The Big Picture budget sets the overall total; these category targets are scaled to fit it on the Stats tab.</p>
-
-        <div class="monthly-wrap">
-          <table class="plan-table monthly-table">
-            <thead>
-            <tr>
-              <th>Category</th>
-              <th class="num">Expected</th>
-              <th>Frequency</th>
-              <th class="num">Actual this month</th>
-              <th class="num">Difference</th>
-            </tr>
-            </thead>
-            <tbody id="monthlyBody"></tbody>
-          </table>
-        </div>
-
-        <div class="spend-foot">
-          <p class="spend-totals" id="monthlyTotals"></p>
-          <button type="button" class="btn-submit" id="saveMonthlyBtn">Save monthly setup</button>
-        </div>
-        <div class="status-msg" id="monthlyStatus"></div>
       </section>
 
     </div>
