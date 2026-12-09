@@ -98,6 +98,10 @@ nav {
 /* ── PROFILE ── */
 .profile-name { font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:700; color:var(--navy); margin-bottom:0.25rem; }
 .profile-email { font-size:0.82rem; color:var(--muted); margin-bottom:1.5rem; word-break:break-all; }
+.profile-who { display:flex; align-items:center; gap:0.9rem; margin-bottom:1.5rem; }
+.profile-who-text { min-width:0; }
+.profile-who .profile-email { margin-bottom:0; }
+.profile-who .h2m-avatar[hidden] { display:none; }
 
 .profile-list { list-style:none; }
 .profile-list li {

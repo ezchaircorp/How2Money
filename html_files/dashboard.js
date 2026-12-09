@@ -983,6 +983,16 @@ function renderProfile() {
     note.style.display = account ? 'none' : '';
   }
 
+  // Letter avatar next to the name, for signed-in users only (nav.js
+  // provides h2mAvatarLetter; the fallback covers it not having loaded yet).
+  const avatar = document.getElementById('profileAvatar');
+  if (avatar) {
+    const letterOf = window.h2mAvatarLetter
+      || (name => (String(name || '').trim().match(/[\p{L}\p{N}]/u) || ['?'])[0].toLocaleUpperCase());
+    avatar.textContent = account ? letterOf(account.name) : '';
+    avatar.hidden = !account;
+  }
+
   const list = document.getElementById('profileList');
   list.innerHTML = '';
 
