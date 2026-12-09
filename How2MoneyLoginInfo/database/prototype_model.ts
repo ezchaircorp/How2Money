@@ -58,12 +58,6 @@ export type ProfileData = {
 
 export type PrototypeMode = 'mongo' | 'demo';
 
-export type MonthlySetupEntry = {
-    bucket: string;
-    amount: number;
-    frequency: Frequency;
-};
-
 export type BigPictureEntry = {
     category: string;
     amount: number;
@@ -93,6 +87,7 @@ export const BUCKETS = Object.entries(BUCKET_LABELS).map(([bucket, label]) => ({
 export const BIG_PICTURE_CATEGORIES = [
     'income',
     'tax',
+    'housing',
     'debt_payment',
     'schooling',
     'insurance_health',
@@ -331,6 +326,9 @@ export function bigPictureTotals(entries: BigPictureRow[]) {
     const income = monthly('income');
     const debtPayment = monthly('debt_payment');
     const schooling = monthly('schooling');
+    // Housing is rent or mortgage, planned as one recurring row. It used to be
+    // edited in the monthly setup table, which is gone.
+    const housing = monthly('housing');
     // Insurance is planned as four rows on the dashboard; the aggregate is kept
     // for the recurring total and for older clients.
     const insuranceHealth = monthly('insurance_health');
@@ -347,13 +345,14 @@ export function bigPictureTotals(entries: BigPictureRow[]) {
     const estimatedTax = estimateMonthlyTax(income).monthly;
     const tax = taxEntry ? perMonth(taxEntry) : estimatedTax;
 
-    const recurring = debtPayment + schooling + insurance;
+    const recurring = housing + debtPayment + schooling + insurance;
     return {
         income: roundCents(income),
         tax: roundCents(tax),
         tax_estimated: !taxEntry,
         tax_source: taxEntry ? 'manual' : 'estimated',
         estimated_tax: roundCents(estimatedTax),
+        housing: roundCents(housing),
         debt_payment: roundCents(debtPayment),
         schooling: roundCents(schooling),
         insurance: roundCents(insurance),
@@ -368,34 +367,17 @@ export function bigPictureTotals(entries: BigPictureRow[]) {
     };
 }
 
-// Big Picture budget while the planner is configured; otherwise the monthly
-// setup total stands in. Feeds the stats points, the advice rules, and the
-// category scaling.
-export function monthlyBudgetFor(expenses: ExpenseRow[], totals: ReturnType<typeof bigPictureTotals>) {
-    const setupMonthly = expenses.reduce((sum, row) => sum + perMonth(row), 0);
-    return totals.configured ? Math.max(0, totals.budget) : setupMonthly;
+// The Big Picture budget is the only target now that the monthly setup table
+// is gone. With no planner configured there is no budget to compare against,
+// so the Stats tab treats it as unset ($0) until the plan is filled in.
+export function monthlyBudgetFor(totals: ReturnType<typeof bigPictureTotals>) {
+    return totals.configured ? Math.max(0, totals.budget) : 0;
 }
 
 export function profilePayload(data: ProfileData) {
     const { profile, expenses, transactions } = data;
     const thisMonth = isoDay(new Date()).slice(0, 7);
     const monthRows = transactions.filter(row => dayText(row.spent_on).startsWith(thisMonth));
-
-    const monthly = BUCKETS.map(({ bucket, label }) => {
-        const expense = expenses.find(row => row.category === bucket);
-        const spent = monthRows.filter(row => row.bucket === bucket);
-        return {
-            bucket,
-            label,
-            expected: toNumber(expense?.amount),
-            frequency: asFrequency(expense?.frequency),
-            expectedMonthly: expense ? roundCents(perMonth(expense)) : 0,
-            actual: roundCents(spent.reduce((sum, row) => sum + toNumber(row.amount), 0)),
-            transactionCount: spent.length,
-            detail: expense?.detail ?? {},
-            updated_at: expense?.updated_at ?? null,
-        };
-    });
 
     const recent = [...transactions]
         .sort((a, b) =>
@@ -404,14 +386,12 @@ export function profilePayload(data: ProfileData) {
         .slice(0, RECENT_TRANSACTIONS);
 
     const bigTotals = bigPictureTotals(data.bigPicture);
-    const monthlyBudget = monthlyBudgetFor(expenses, bigTotals);
+    const monthlyBudget = monthlyBudgetFor(bigTotals);
 
     return {
         profile: {
             key: 'prototype',
             display_name: profile?.display_name || 'Prototype profile',
-            category_count: expenses.filter(row => toNumber(row.amount) > 0).length,
-            total_monthly: moneyText(monthly.reduce((sum, row) => sum + row.expectedMonthly, 0)),
             actual_month: moneyText(monthRows.reduce((sum, row) => sum + toNumber(row.amount), 0)),
             transaction_count: monthRows.length,
             tax_monthly: moneyText(bigTotals.tax),
@@ -419,7 +399,6 @@ export function profilePayload(data: ProfileData) {
             updated_at: profile?.updated_at || latest([...expenses, ...data.bigPicture].map(row => row.updated_at)),
         },
         buckets: BUCKETS,
-        monthly,
         advice: advicePayload(transactions, monthlyBudget),
         // The browser needs the same bracket table to preview the estimate as
         // income changes. It is static reference data, not profile data.
@@ -450,10 +429,8 @@ export type StatsPeriod = 'week' | 'month' | 'six' | 'year';
 export function statsPayload(data: ProfileData, requested: string | null) {
     const period: StatsPeriod =
         requested === 'week' || requested === 'month' || requested === 'year' ? requested : 'six';
-    const expenses = data.expenses;
     const totals = bigPictureTotals(data.bigPicture);
-    const monthlyBudget = monthlyBudgetFor(expenses, totals);
-    const setupMonthly = expenses.reduce((sum, row) => sum + perMonth(row), 0);
+    const monthlyBudget = monthlyBudgetFor(totals);
 
     const today = new Date();
     const year = today.getFullYear();
@@ -554,7 +531,11 @@ export function statsPayload(data: ProfileData, requested: string | null) {
 
     const actual = sum(inPeriod);
     const recurring = sum(inPeriod.filter(row => isTrue(row.recurring)));
-    const scale = setupMonthly > 0 ? periodBudget / setupMonthly : 0;
+
+    // Housing is the one category with a planned target now: the Big Picture
+    // row, scaled to this period. Every other bucket is just actual spending.
+    const monthsInPeriod = period === 'week' ? 12 / 52 : period === 'month' ? 1 : period === 'six' ? 6 : 12;
+    const housingTarget = totals.housing * monthsInPeriod;
 
     // The Stats donut splits spending five ways: housing, transport, everything
     // else recurring, groceries, and the rest of the one-time spending. The
@@ -647,9 +628,8 @@ export function statsPayload(data: ProfileData, requested: string | null) {
             };
         }),
         categories: BUCKETS.map(({ bucket, label: bucketLabel }) => {
-            const expense = expenses.find(row => row.category === bucket);
             const spent = sum(inPeriod.filter(row => row.bucket === bucket));
-            const expected = expense ? perMonth(expense) * scale : 0;
+            const expected = bucket === 'housing' ? housingTarget : 0;
             return {
                 bucket,
                 label: bucketLabel,
@@ -663,7 +643,7 @@ export function statsPayload(data: ProfileData, requested: string | null) {
             expected: roundCents(periodBudget),
             difference: roundCents(actual - periodBudget),
             transactionCount: inPeriod.length,
-            budgetSource: totals.configured ? 'big_picture' : 'monthly_setup',
+            budgetSource: totals.configured ? 'big_picture' : 'none',
             // Monthly-only savings/debt sliders under the spending chart. They
             // are meaningless without a configured Big Picture, so the client
             // disables them when `configured` is false.

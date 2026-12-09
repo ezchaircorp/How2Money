@@ -25,7 +25,6 @@ import {
     type BigPictureEntry,
     type BigPictureRow,
     type ExpenseRow,
-    type MonthlySetupEntry,
     type NewTransaction,
     type ProfileData,
     type TransactionRow,
@@ -149,35 +148,8 @@ export async function getProfileData(owner: ProfileOwner = SHARED_DEMO_OWNER): P
     };
 }
 
-// Replace the whole expected setup. A bucket left out of the list is removed,
-// which is how clearing an input and saving actually clears it. The saved
-// breakdown detail is kept because the dashboard does not send it back.
-export async function replaceMonthlySetup(
-    entries: MonthlySetupEntry[],
-    owner: ProfileOwner = SHARED_DEMO_OWNER,
-): Promise<void> {
-    const db = await getDb();
-    const profile = await ensureProfile(db, owner);
-    const now = new Date();
-    const previous = profile.expenses ?? [];
-
-    const expenses: MongoExpenseDoc[] = entries.map(entry => ({
-        category: entry.bucket,
-        amount: roundCents(entry.amount),
-        monthly_amount: roundCents(entry.amount * MONTHLY_MULTIPLIER[entry.frequency]),
-        frequency: entry.frequency,
-        detail: previous.find(row => row.category === entry.bucket)?.detail ?? {},
-        updated_at: now,
-    }));
-
-    await profiles(db).updateOne(
-        { _id: profile._id },
-        { $set: { expenses, updated_at: now } }
-    );
-}
-
-// Replace the five Big Picture rows in one save. Omitting a category removes
-// it, so clearing everything falls back to the monthly setup total in stats.
+// Replace the whole Big Picture planner in one save. Omitting a category
+// removes it, so clearing a row clears it for good.
 export async function replaceBigPicture(
     entries: BigPictureEntry[],
     owner: ProfileOwner = SHARED_DEMO_OWNER,

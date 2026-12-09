@@ -10,18 +10,15 @@ import type { Request, Response } from 'express';
 import { ObjectId } from 'mongodb';
 import { getDb } from './db_mongo';
 import { SESSION_COOKIE, getSessionUser, type SessionUser } from './mongo_sessions';
-import { FORM_BUCKETS } from './expense_categories';
 import {
     BIG_PICTURE_CATEGORIES,
     BUCKETS,
     PrototypeRequestError,
-    isFrequency,
     isRealDay,
     profilePayload,
     roundCents,
     statsPayload,
     type BigPictureEntry,
-    type MonthlySetupEntry,
     type NewTransaction,
     type PrototypeMode,
     type Row,
@@ -31,7 +28,6 @@ import {
     getProfileData as mongoProfileData,
     removeTransaction as mongoRemoveTransaction,
     replaceBigPicture as mongoReplaceBigPicture,
-    replaceMonthlySetup as mongoReplaceMonthlySetup,
     SHARED_DEMO_OWNER,
     userProfileKey,
     type ProfileOwner,
@@ -42,7 +38,6 @@ import {
     getStatsPayload as demoStatsPayload,
     removeTransaction as demoRemoveTransaction,
     saveBigPicture as demoSaveBigPicture,
-    saveMonthlySetup as demoSaveMonthlySetup,
 } from './prototype_workbook_store';
 
 const FORCED_DEMO = process.env.H2M_DEMO === '1' || process.env.H2M_DEMO === 'true';
@@ -54,7 +49,6 @@ function asRecord(value: unknown): Row | null {
     return typeof value === 'object' && value !== null ? (value as Row) : null;
 }
 
-const BUCKET_KEYS = new Set(Object.keys(FORM_BUCKETS));
 const BIG_PICTURE_KEYS = new Set<string>(BIG_PICTURE_CATEGORIES);
 const CATEGORY_BY_BUCKET = new Map(BUCKETS.map(bucket => [bucket.bucket, bucket]));
 
@@ -173,20 +167,6 @@ function rejectDuplicates(keys: string[]): void {
     if (new Set(keys).size !== keys.length) {
         throw new PrototypeRequestError(400, 'Each category can only be listed once.');
     }
-}
-
-function parseMonthlySetup(body: Row): MonthlySetupEntry[] {
-    const entries = readEntries(body).map(item => {
-        const entry = asRecord(item) ?? {};
-        const bucket = String(entry.bucket ?? '');
-        if (!BUCKET_KEYS.has(bucket)) {
-            throw new PrototypeRequestError(400, 'Choose a valid category.');
-        }
-        const frequency = isFrequency(entry.frequency) ? entry.frequency : 'monthly';
-        return { bucket, amount: validAmount(entry.amount), frequency };
-    });
-    rejectDuplicates(entries.map(entry => entry.bucket));
-    return entries;
 }
 
 function parseBigPicture(body: Row): BigPictureEntry[] {
@@ -342,20 +322,6 @@ export async function handlePrototypeRequest(req: Request, res: Response): Promi
                     if (!(await demoRemoveTransaction(id))) {
                         throw new PrototypeRequestError(404, 'That transaction no longer exists.');
                     }
-                    return demoProfilePayload();
-                });
-                sendJson(res, 200, { ok: true, mode: active, account: accountFor(active), ...value });
-                return true;
-            }
-
-            if (url.pathname === '/api/prototype/monthly-setup') {
-                const entries = parseMonthlySetup(body);
-                const { mode: active, value } = await withBackend(async backend => {
-                    if (backend === 'mongo') {
-                        await mongoReplaceMonthlySetup(entries, await owner());
-                        return profilePayload(await mongoProfileData(await owner()));
-                    }
-                    await demoSaveMonthlySetup(entries);
                     return demoProfilePayload();
                 });
                 sendJson(res, 200, { ok: true, mode: active, account: accountFor(active), ...value });

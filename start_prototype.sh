@@ -34,13 +34,14 @@ cd "$APP"
 # node_modules is not tracked: a fresh clone has none, and a copy from
 # another OS can carry native binaries for the wrong platform (e.g. a
 # committed Windows esbuild on Linux). npm install repairs both, so probe
-# for the required files and for esbuild's native binary directly —
-# transformSync actually touches the binary, unlike a file-exists check.
+# for the required files and load the native modules directly — actually
+# calling/requiring them touches the binary, unlike a file-exists check.
 if [[ ! -f node_modules/typescript/bin/tsc \
    || ! -f node_modules/tsx/dist/cli.mjs \
    || ! -f node_modules/exceljs/lib/exceljs.nodejs.js \
-   || ! -f node_modules/exceljs/package.json ]] \
-   || ! node -e "require('esbuild').transformSync('1')" >/dev/null 2>&1; then
+   || ! -f node_modules/exceljs/package.json \
+   || ! -f node_modules/@node-rs/argon2/package.json ]] \
+   || ! node -e "require('esbuild').transformSync('1'); require('@node-rs/argon2'); require('bcrypt')" >/dev/null 2>&1; then
   echo "node_modules is missing, incomplete, or built for another platform — installing dependencies…"
   npm install
 fi

@@ -17,7 +17,6 @@ import {
     PrototypeRequestError,
     asFrequency,
     dayText,
-    isFrequency,
     isRealDay,
     isTrue,
     profilePayload,
@@ -27,7 +26,6 @@ import {
     type BigPictureEntry,
     type BigPictureRow,
     type ExpenseRow,
-    type MonthlySetupEntry,
     type NewTransaction,
     type ProfileData,
     type TransactionRow,
@@ -393,43 +391,6 @@ export async function removeTransaction(transactionId: string): Promise<boolean>
         touch(profile);
         await save(store);
         return true;
-    });
-}
-
-// The dashboard sends the whole list and leaves out cleared amounts, so a
-// category missing from the list is deleted.
-export async function saveMonthlySetup(entries: MonthlySetupEntry[]): Promise<void> {
-    return inOrder(async () => {
-        const parsed = entries.map(entry => {
-            if (!BUCKETS.some(known => known.bucket === entry.bucket)) {
-                throw new PrototypeRequestError(400, 'Choose a valid category.');
-            }
-            if (!isFrequency(entry.frequency)) {
-                throw new PrototypeRequestError(400, 'Choose a valid frequency.');
-            }
-            return { ...entry, amount: validAmount(entry.amount) };
-        });
-        rejectDuplicates(parsed.map(entry => entry.bucket));
-
-        const store = await load();
-        const profile = ensureProfile(store);
-        const previous = rowsFor(store.tables.expenses, profile);
-        const now = new Date().toISOString();
-
-        store.tables.expenses = [
-            ...store.tables.expenses.filter(row => !sameId(row.profile_id, profile.profile_id)),
-            ...parsed.map(entry => ({
-                profile_id: profile.profile_id,
-                category: entry.bucket,
-                amount: entry.amount,
-                frequency: entry.frequency,
-                // The dashboard does not send breakdowns, so keep the saved one.
-                detail: previous.find(row => row.category === entry.bucket)?.detail ?? '{}',
-                updated_at: now,
-            })),
-        ];
-        touch(profile);
-        await save(store);
     });
 }
 
