@@ -10,7 +10,7 @@
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-blue?logo=typescript)](https://www.typescriptlang.org/)
 ![License](https://img.shields.io/badge/license-Apache%202.0-red?logo=apache)
-![Version](https://img.shields.io/badge/version-1-pink)
+![Version](https://img.shields.io/badge/version-v0.2.0-pink)
 ![Downloads](https://img.shields.io/badge/downloads-None-green?logo=abdownloadmanager)
 ![Build status](https://img.shields.io/badge/build_status-Testing-red)
 
