@@ -12,7 +12,7 @@
 ![License](https://img.shields.io/badge/license-Apache%202.0-red?logo=apache)
 ![Version](https://img.shields.io/badge/version-1-pink)
 ![Downloads](https://img.shields.io/badge/downloads-None-green?logo=abdownloadmanager)
-![Build status](https://img.shields.io/badge/build_status-good_idk_man-red)
+![Build status](https://img.shields.io/badge/build_status-Testing-red)
 
 </div>
 
